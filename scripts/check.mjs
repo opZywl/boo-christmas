@@ -1,0 +1,92 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const problems = [];
+const fail = (message) => problems.push(message);
+const rel = (abs) => relative(root, abs).split(sep).join('/');
+const external = (ref) => /^(?:[a-z][a-z0-9+.-]*:|#)/i.test(ref) || ref === '';
+
+function sameCaseOnDisk(abs) {
+  let dir = root;
+  for (const part of relative(root, abs).split(sep)) {
+    if (!readdirSync(dir).includes(part)) return false;
+    dir = join(dir, part);
+  }
+  return true;
+}
+
+function expectFile(abs, from) {
+  if (abs !== root && !abs.startsWith(root + sep)) return fail(`${from}: "${rel(abs)}" points outside the project`), false;
+  if (!existsSync(abs) || !statSync(abs).isFile()) return fail(`${from}: "${rel(abs)}" does not exist`), false;
+  if (!sameCaseOnDisk(abs)) return fail(`${from}: "${rel(abs)}" has different letter case on disk (works on Windows, 404 on GitHub Pages)`), false;
+  return true;
+}
+
+function expectRelative(ref, from) {
+  if (ref.startsWith('/')) {
+    fail(`${from}: "${ref}" is root-relative; it breaks under the GitHub Pages subpath /boo-christmas/`);
+    return false;
+  }
+  return true;
+}
+
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+
+const htmlRefs = [...html.matchAll(/\s(?:src|href)="([^"]*)"/g)].map((m) => m[1]).filter((ref) => !external(ref));
+for (const ref of htmlRefs) {
+  if (expectRelative(ref, 'index.html')) expectFile(resolve(root, ref.split(/[?#]/)[0]), 'index.html');
+}
+
+const mapBlock = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+const importMap = mapBlock ? JSON.parse(mapBlock[1]).imports || {} : {};
+for (const [name, target] of Object.entries(importMap)) {
+  if (expectRelative(target, `import map "${name}"`)) expectFile(resolve(root, target), `import map "${name}"`);
+}
+
+const importRe = /^\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/gm;
+const entries = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => resolve(root, m[1]));
+if (!entries.length) fail('index.html: no <script type="module"> entry point found');
+const modules = new Set();
+const queue = [...entries];
+while (queue.length) {
+  const file = queue.shift();
+  if (modules.has(file)) continue;
+  modules.add(file);
+  const code = readFileSync(file, 'utf8');
+  for (const [, spec] of code.matchAll(importRe)) {
+    let target;
+    if (spec.startsWith('./') || spec.startsWith('../')) target = resolve(dirname(file), spec);
+    else if (importMap[spec]) target = resolve(root, importMap[spec]);
+    else {
+      fail(`${rel(file)}: bare import "${spec}" is not in the import map`);
+      continue;
+    }
+    if (expectFile(target, rel(file))) queue.push(target);
+  }
+}
+
+const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+const idSet = new Set(ids);
+for (const id of ids.filter((id, i) => ids.indexOf(id) !== i)) fail(`index.html: id "${id}" is used more than once`);
+const appModules = [...modules].filter((file) => rel(file).startsWith('src/'));
+let idRefs = 0;
+for (const file of appModules) {
+  const code = readFileSync(file, 'utf8');
+  for (const [, id] of code.matchAll(/(?:\$|getElementById|click)\(\s*'([\w-]+)'\s*[,)]/g)) {
+    idRefs++;
+    if (!idSet.has(id)) fail(`${rel(file)}: element #${id} is not in index.html`);
+  }
+}
+
+const readme = readFileSync(join(root, 'README.md'), 'utf8');
+const readmeRefs = [...readme.matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((m) => m[1]).filter((ref) => !external(ref));
+for (const ref of readmeRefs) expectFile(resolve(root, ref), 'README.md');
+
+if (problems.length) {
+  console.error(`check: ${problems.length} problem(s)\n`);
+  for (const p of problems) console.error(`  - ${p}`);
+  process.exit(1);
+}
+console.log(`check: ${htmlRefs.length} page references, ${modules.size} modules, ${idRefs} element lookups, ${readmeRefs.length} README images, all fine`);

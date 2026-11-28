@@ -7,6 +7,18 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "start:lan": "node scripts/serve.mjs --lan",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "site": "node scripts/site.mjs",
+    "lint": "eslint .",
+    "check": "node scripts/check.mjs",
+    "test": "npm run lint && npm run check",
+    "test:e2e": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "playwright": "^1.65.1"
   }
 }

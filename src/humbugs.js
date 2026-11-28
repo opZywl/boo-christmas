@@ -2,14 +2,13 @@
 // Also here: the snowmen who, once lit, lob snowballs at them.
 import * as THREE from 'three';
 import { CFG } from './config.js';
-import { clamp, lerp, TAU, anyTangent, tangentToward, moveOnSphere, projectTangent, quatFromUpForward, canvasTexture, easeOutBack } from './utils.js';
+import { clamp, TAU, anyTangent, tangentToward, moveOnSphere, projectTangent, quatFromUpForward, canvasTexture, easeOutBack } from './utils.js';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
-const Z = new THREE.Vector3(0, 0, 1);
 
 let ASSETS = null;
 function assets() {

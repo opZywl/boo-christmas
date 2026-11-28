@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CFG } from './config.js';
 import { U, poolMaterial, poolGeometry, RENDER_ORDER } from './materials.js';
-import { clamp, lerp, damp, TAU, quatFromUpForward, projectTangent, moveOnSphere, easeOutBack, easeOutElastic, easeOutCubic, canvasTexture } from './utils.js';
+import { clamp, lerp, damp, TAU, quatFromUpForward, projectTangent, moveOnSphere, easeOutElastic, easeOutCubic, canvasTexture } from './utils.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3();
