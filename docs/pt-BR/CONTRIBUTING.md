@@ -12,8 +12,8 @@ Relatos de bugs, ideias e pull requests são bem-vindos.
 
 ## Regras da casa
 
-- O jogo roda sem bundle: módulos ES puros, sem etapa de build e sem dependências em tempo de execução. Nada que o
-  navegador precisa pode depender de um build.
+- O código-fonte roda sem bundle: módulos ES puros, sem build para jogar localmente e sem dependências em tempo de
+  execução. O site publicado é o bundle do esbuild desse mesmo código, e o CI joga os dois.
 - Sem arquivos de imagem ou de áudio. Geometria, texturas e som são gerados em código; a fonte e o three.js são os
   únicos binários.
 - `vendor/three` é o three.js r187, sem modificações.
@@ -29,14 +29,14 @@ Todo push e pull request roda o [`.github/workflows/ci.yml`](../../.github/workf
 | Job | O que faz |
 |---|---|
 | **Lint & checks** | ESLint e depois o `scripts/check.mjs`: todo arquivo que a página e os módulos carregam existe, com as mesmas maiúsculas e minúsculas do disco (o Windows perdoa a diferença, o GitHub Pages responde 404); nenhum caminho começando com `/`; todo id de elemento que o código procura existe no `index.html`; inglês e português têm os mesmos textos e placeholders, e toda chave de texto usada pela página e pelo código existe; todo link e imagem dos docs existe. |
-| **Build & smoke test** | `npm run build` e `npm run site`, depois o `scripts/smoke.mjs` joga os dois no Chromium headless: tela inicial em inglês, troca para português, noite 1 (piloto automático, um Humbug, uma guirlanda), resultado, noite 2 e volta para o inglês no menu de pausa. Falha com qualquer erro na página, `console.error`, request que falhou ou canvas vazio, e guarda os screenshots como artefato do build. |
+| **Build & smoke test** | `npm run site` gera o bundle do esbuild em `_site/`, depois o `scripts/smoke.mjs` joga ele e o código sem bundle no Chromium headless: tela inicial em inglês, troca para português, noite 1 (piloto automático, um Humbug, uma guirlanda), resultado, noite 2 e volta para o inglês no menu de pausa. Falha com qualquer erro na página, `console.error`, request que falhou ou canvas vazio, e guarda os screenshots como artefato do build. |
 | **Deploy to GitHub Pages** | só na `main`, depois que os dois jobs passam. |
 
 ## Deploy
 
 O site é publicado pelo GitHub Pages com o **GitHub Actions** como origem (Settings → Pages). A cada push na `main`,
-quando os dois jobs passam, o job de deploy publica a pasta `_site/` que acabou de ser testada (`index.html`, `css`,
-`src`, `vendor`, `assets`, a imagem de pré-visualização de links e o `LICENSE`) em
+quando os dois jobs passam, o job de deploy publica a pasta `_site/` que acabou de ser testada (o `index.html` e o
+`main.js` do bundle, `css`, `assets`, as licenças e a imagem de pré-visualização de links) em
 <https://opzywl.github.io/boo-christmas/>. Pull requests nunca fazem deploy. Para publicar de novo sem commit, abra
 **Actions → CI → Run workflow**.
 

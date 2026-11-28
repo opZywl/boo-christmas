@@ -37,9 +37,9 @@ npx playwright install chromium     # uma vez, para o teste no navegador
 | `npm start` | servidor local na porta 8000 (`npm run start:lan` para acessar pelo celular) |
 | `npm test` | ESLint e depois `scripts/check.mjs` (arquivos, imports, maiúsculas e minúsculas, ids de elementos, links dos docs) |
 | `npm run test:e2e` | joga uma noite no Chromium headless, com screenshots em `test-results/` |
-| `npm run build` | bundle opcional com esbuild em `dist/`: um arquivo minificado em vez de duas dúzias de módulos |
-| `npm run site` | copia exatamente o que o GitHub Pages publica para `_site/` |
-| `npm run test:e2e -- _site dist` | o teste no navegador nessas duas pastas, do jeito que o CI roda |
+| `npm run build` | bundle com esbuild em `dist/`: um arquivo minificado em vez de 26 módulos (215 kB compactado em vez de 525 kB) |
+| `npm run site` | gera o bundle e copia exatamente o que o GitHub Pages publica para `_site/` |
+| `npm run test:e2e -- _site .` | o teste no navegador no bundle publicado e no código sem bundle, do jeito que o CI roda |
 
 ## A API do console
 

@@ -33,6 +33,7 @@ writeFileSync(join(dist, 'index.html'), html);
 cpSync(join(root, 'css'), join(dist, 'css'), { recursive: true });
 cpSync(join(root, 'assets'), join(dist, 'assets'), { recursive: true });
 cpSync(join(root, 'LICENSE'), join(dist, 'LICENSE'));
+cpSync(join(root, 'vendor/three/LICENSE'), join(dist, 'vendor/three/LICENSE'));
 
 const js = readFileSync(join(dist, 'main.js'));
 const kb = (n) => (n / 1024).toFixed(0);

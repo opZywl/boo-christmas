@@ -57,14 +57,11 @@ jobs:
       - name: Install headless Chromium
         run: npx playwright install --with-deps --only-shell chromium
 
-      - name: Build bundle
-        run: npm run build
-
-      - name: Assemble site
+      - name: Build site (esbuild bundle)
         run: npm run site
 
-      - name: Smoke test (site and bundle)
-        run: npm run test:e2e -- _site dist
+      - name: Smoke test (published site and source)
+        run: npm run test:e2e -- _site .
 
       - name: Upload screenshots
         if: ${{ !cancelled() }}
@@ -73,13 +70,6 @@ jobs:
           name: smoke-screenshots
           path: test-results/
           if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Upload bundle
-        uses: actions/upload-artifact@v7
-        with:
-          name: dist
-          path: dist/
           retention-days: 14
 
       - name: Upload Pages artifact

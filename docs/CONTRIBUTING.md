@@ -12,8 +12,8 @@ Bug reports, ideas and pull requests are welcome.
 
 ## Ground rules
 
-- The game runs unbundled: plain ES modules, no build step and no runtime dependencies. Nothing the browser needs may
-  depend on a build.
+- The source runs unbundled: plain ES modules, no build step needed to play it locally and no runtime dependencies.
+  The published site is the esbuild bundle of that same source, and CI plays both.
 - No image or audio files. Geometry, textures and sound are generated in code; the font and three.js are the only
   binaries.
 - `vendor/three` is three.js r187, unmodified.
@@ -29,14 +29,14 @@ Every push and pull request runs [`.github/workflows/ci.yml`](../.github/workflo
 | Job | What it does |
 |---|---|
 | **Lint & checks** | ESLint, then `scripts/check.mjs`: every file the page and its modules load exists, with the same letter case as on disk (Windows forgives a wrong case, GitHub Pages answers 404); no root-relative paths; every element id the code looks up is in `index.html`; English and Portuguese have the same texts and placeholders, and every text key the page and the code use exists; every link and image in the docs exists. |
-| **Build & smoke test** | `npm run build` and `npm run site`, then `scripts/smoke.mjs` plays both in headless Chromium: title in English, switch to Portuguese, night 1 (autopilot, a Humbug, a wreath), results, night 2, switch back to English in the pause menu. It fails on any page error, `console.error`, failed request or blank canvas, and keeps the screenshots as a build artifact. |
+| **Build & smoke test** | `npm run site` builds the esbuild bundle into `_site/`, then `scripts/smoke.mjs` plays it and the unbundled source in headless Chromium: title in English, switch to Portuguese, night 1 (autopilot, a Humbug, a wreath), results, night 2, switch back to English in the pause menu. It fails on any page error, `console.error`, failed request or blank canvas, and keeps the screenshots as a build artifact. |
 | **Deploy to GitHub Pages** | `main` only, after both jobs pass. |
 
 ## Deploy
 
 The site is published by GitHub Pages with **GitHub Actions** as its source (Settings → Pages). On every push to `main`,
-once both jobs pass, the deploy job publishes the `_site/` folder that was just tested (`index.html`, `css`, `src`,
-`vendor`, `assets`, the link-preview image and `LICENSE`) to <https://opzywl.github.io/boo-christmas/>. Pull requests
+once both jobs pass, the deploy job publishes the `_site/` folder that was just tested (the bundled `index.html` and
+`main.js`, `css`, `assets`, the licenses and the link-preview image) to <https://opzywl.github.io/boo-christmas/>. Pull requests
 never deploy. To publish again without a commit, open **Actions → CI → Run workflow**.
 
 ## Dependabot

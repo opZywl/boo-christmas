@@ -37,9 +37,9 @@ npx playwright install chromium     # once, for the browser test
 | `npm start` | local server on port 8000 (`npm run start:lan` to reach it from a phone) |
 | `npm test` | ESLint, then `scripts/check.mjs` (files, imports, letter case, element ids, doc links) |
 | `npm run test:e2e` | plays a night in headless Chromium, screenshots in `test-results/` |
-| `npm run build` | optional esbuild bundle in `dist/`: one minified file instead of two dozen modules |
-| `npm run site` | copies exactly what GitHub Pages serves into `_site/` |
-| `npm run test:e2e -- _site dist` | the browser test against those two folders, as CI runs it |
+| `npm run build` | esbuild bundle in `dist/`: one minified file instead of 26 modules (215 kB gzipped instead of 525 kB) |
+| `npm run site` | builds the bundle and copies exactly what GitHub Pages serves into `_site/` |
+| `npm run test:e2e -- _site .` | the browser test on the published bundle and on the unbundled source, as CI runs it |
 
 ## The console API
 
