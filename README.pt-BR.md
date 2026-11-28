@@ -1,5 +1,5 @@
 <div align="center">
-<img src="docs/assets/gameplay.gif" alt="Boo-christmas: a tela inicial, o pisca-pisca enrolado nas árvores na primeira noite, os Sugarplum Fields com neve forte e os fogos quando o Natal é salvo" width="100%">
+<img src="docs/assets/gameplay-pt-BR.gif" alt="Boo-christmas em português: a tela inicial, o pisca-pisca enrolado nas árvores na primeira noite, os Campos de Confeito com neve forte e os fogos quando o Natal é salvo" width="100%">
 <h3>Seja o espírito do Natal. Literalmente.</h3>
 <p>Um fantasminha de gorro de Papai Noel enrola pisca-pisca num planeta do tamanho de um globo de neve antes da meia-noite.</p>
 
