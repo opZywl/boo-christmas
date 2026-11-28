@@ -24,6 +24,10 @@ to a harder night.
 | **Mute** | `M` | The speaker button |
 | **Big globe** | `G`, or click the globe | Tap the globe |
 | **Hide the HUD** | `H` | |
+| **Language** | The EN / PT buttons on the title screen or in the pause menu | The same buttons |
+
+The game speaks English and Brazilian Portuguese. On the first visit it follows the browser's language, then it
+remembers the one you pick.
 
 ## The rules
 
@@ -52,6 +56,7 @@ score with a link to the same planet, and you can add flags to the address yours
 |---|---|
 | `?seed=holly-42` | pick the planet (same seed, same planet) |
 | `?night=3` | start on a later, harder night: a bigger planet, another biome, other weather |
+| `?lang=pt-BR` | open in Portuguese (`?lang=en` for English) |
 | `?autopilot` | Boo plays by himself (badly), handy for watching things happen |
 | `?manual` | don't start the frame loop; drive it from the console, see [WORKSPACE.md](WORKSPACE.md#the-console-api) |
 

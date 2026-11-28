@@ -21,6 +21,8 @@ src/sky.js        aurora, stars, moon, atmosphere, snowfall
 src/audio.js      synthesised music + sound effects
 src/ui.js         HUD / menus / screen-edge pointers
 src/input.js      keyboard, pointer, touch, gamepad
+src/strings.js    every text the player sees, in English and Brazilian Portuguese
+src/i18n.js       the language: t(), number formats, the EN / PT buttons
 vendor/three      three.js r187 (unmodified) + the two post-processing addons used
 assets/fonts      the Fredoka UI font
 scripts/          serve.mjs, build.mjs, site.mjs, check.mjs, smoke.mjs
@@ -66,6 +68,11 @@ docs/             these documents, screenshots and the README animation
   actually *lit* glow), then ACES tone-mapping.
 - **Light pools** on the snow are additive discs drawn straight after the terrain with no depth test, so they hug the
   hills without z-fighting and everything else draws over them.
+- **Two languages.** Every text the player sees is a key in `src/strings.js`, in English and Brazilian Portuguese.
+  Static markup carries `data-i18n` attributes; code calls `t('key', { values })`. A small inline script in
+  `index.html` picks the language before anything loads (the address, the saved choice, then the browser), so the
+  loading screen is already in the right one. Numbers and the clock follow the language too: `6,825` and a 12-hour
+  clock (9:00 PM) in English, `6.825` and a 24-hour clock (21:00) in Portuguese.
 - **The planet is procedural and seeded:** terrain from Perlin noise on a cube-sphere, villages, groves and ponds placed
   by rejection sampling.
 

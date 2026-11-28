@@ -18,6 +18,8 @@ Relatos de bugs, ideias e pull requests são bem-vindos.
   únicos binários.
 - `vendor/three` é o three.js r187, sem modificações.
 - Os caminhos no `index.html` continuam relativos, porque o site fica em `/boo-christmas/`.
+- Todo texto que o jogador vê vai no `src/strings.js`, em inglês **e** em português, com os mesmos `{placeholders}`.
+  O `npm test` falha se faltar uma chave em algum idioma ou se uma chave usada não existir.
 - As mensagens de commit seguem o [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`, `fix: ...`).
 
 ## CI
@@ -26,8 +28,8 @@ Todo push e pull request roda o [`.github/workflows/ci.yml`](../../.github/workf
 
 | Job | O que faz |
 |---|---|
-| **Lint & checks** | ESLint e depois o `scripts/check.mjs`: todo arquivo que a página e os módulos carregam existe, com as mesmas maiúsculas e minúsculas do disco (o Windows perdoa a diferença, o GitHub Pages responde 404); nenhum caminho começando com `/`; todo id de elemento que o código procura existe no `index.html`; todo link e imagem dos docs existe. |
-| **Build & smoke test** | `npm run build` e `npm run site`, depois o `scripts/smoke.mjs` joga os dois no Chromium headless: tela inicial, noite 1 (piloto automático, um Humbug, uma guirlanda), resultado, noite 2. Falha com qualquer erro na página, `console.error`, request que falhou ou canvas vazio, e guarda os screenshots como artefato do build. |
+| **Lint & checks** | ESLint e depois o `scripts/check.mjs`: todo arquivo que a página e os módulos carregam existe, com as mesmas maiúsculas e minúsculas do disco (o Windows perdoa a diferença, o GitHub Pages responde 404); nenhum caminho começando com `/`; todo id de elemento que o código procura existe no `index.html`; inglês e português têm os mesmos textos e placeholders, e toda chave de texto usada pela página e pelo código existe; todo link e imagem dos docs existe. |
+| **Build & smoke test** | `npm run build` e `npm run site`, depois o `scripts/smoke.mjs` joga os dois no Chromium headless: tela inicial em inglês, troca para português, noite 1 (piloto automático, um Humbug, uma guirlanda), resultado, noite 2 e volta para o inglês no menu de pausa. Falha com qualquer erro na página, `console.error`, request que falhou ou canvas vazio, e guarda os screenshots como artefato do build. |
 | **Deploy to GitHub Pages** | só na `main`, depois que os dois jobs passam. |
 
 ## Deploy

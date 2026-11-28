@@ -25,7 +25,7 @@
 </script>
 </head>
 <body>
-<canvas id="game" tabindex="0" aria-label="Boo-christmas game"></canvas>
+<canvas id="game" tabindex="0" aria-label="Boo-christmas game" data-i18n-aria="aria.game"></canvas>
 
 <div id="ui">
 
@@ -33,7 +33,7 @@
   <div id="hud" class="hud hidden">
     <svg id="garland" class="garland" aria-hidden="true"></svg>
 
-    <div id="clock" class="bauble" title="Midnight is coming">
+    <div id="clock" class="bauble" title="Midnight is coming" data-i18n-title="hud.clockTitle">
       <span class="bauble-string"></span>
       <span class="bauble-cap"></span>
       <svg viewBox="0 0 100 100" class="bauble-ring" aria-hidden="true">
@@ -45,15 +45,15 @@
 
     <div class="tl">
       <div id="spirit" class="pill snowcap">
-        <span class="label">Christmas spirit</span><b id="spirit-pct">0%</b>
+        <span class="label" data-i18n="hud.spirit">Christmas spirit</span><b id="spirit-pct">0%</b>
       </div>
       <!-- the whole planet in a bauble: pale dots are still dark, gold ones are lit, Boo is in the middle -->
-      <div id="globe" class="globe" role="img" aria-label="Map of the whole planet. Pale dots are still dark.">
+      <div id="globe" class="globe" role="img" aria-label="Map of the whole planet. Pale dots are still dark." data-i18n-aria="hud.globeAria">
         <span class="globe-cap"></span>
         <span class="globe-glass"></span>
         <canvas></canvas>
         <span class="globe-shine"></span>
-        <div class="globe-left"><i></i><b>0</b><span>to light</span></div>
+        <div class="globe-left"><i></i><b>0</b><span data-i18n="hud.toLight">to light</span></div>
       </div>
     </div>
 
@@ -66,7 +66,7 @@
       <div id="buffs" class="buffs" aria-live="polite"></div>
     </div>
 
-    <button id="boo-btn" class="boo-btn ready" aria-label="Boo! (Space)">
+    <button id="boo-btn" class="boo-btn ready" aria-label="Boo! (Space)" data-i18n-aria="hud.booAria">
       <span class="cool"></span>
       <svg viewBox="0 0 80 80" aria-hidden="true">
         <path d="M14 72V37C14 19 26 9 40 9s26 10 26 28v35l-9-8-8 8-9-8-9 8-8-8z" fill="#f4f8ff" stroke="#0b1030" stroke-width="4.5" stroke-linejoin="round"/>
@@ -74,14 +74,14 @@
         <ellipse cx="40" cy="51" rx="6" ry="7.5" fill="#0b1030"/>
       </svg>
       <em>BOO!</em>
-      <kbd class="boo-key">space</kbd>
+      <kbd class="boo-key" data-i18n="hud.space">space</kbd>
     </button>
 
     <!-- touch screens only: a thumb-stick (dragging anywhere else on the screen steers too) -->
     <div id="stick" class="stick" aria-hidden="true"><i class="stick-base"></i><i class="stick-knob"></i></div>
 
     <!-- shown while you are carrying a wreath: press it (or E) to lay its ring where you are -->
-    <button id="wreath-btn" class="wreath-btn" aria-label="Use your wreath (E)">
+    <button id="wreath-btn" class="wreath-btn" aria-label="Use your wreath (E)" data-i18n-aria="hud.wreathAria">
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <circle cx="32" cy="30" r="17" fill="none" stroke="#17714a" stroke-width="12"/>
         <circle cx="32" cy="30" r="17" fill="none" stroke="#35c98e" stroke-width="6" stroke-dasharray="5 6.9" stroke-linecap="round"/>
@@ -95,14 +95,14 @@
     <div id="hint" class="hint"></div>
 
     <div class="br">
-      <div id="lights" class="pill small" title="How much string you have. Presents add more.">
+      <div id="lights" class="pill small" title="How much string you have. Presents add more." data-i18n-title="hud.lightsTitle">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1.5" fill="#22b07a"/><path d="M12 6c6 2 7 12 0 16-7-4-6-14 0-16z" fill="#ffd257"/></svg>
-        <b id="lights-len">56</b><span>m of string</span>
+        <b id="lights-len">56</b><span data-i18n="hud.ofString">m of string</span>
       </div>
-      <button id="btn-mute" class="round" aria-label="Mute (M)" title="Mute (M)">
+      <button id="btn-mute" class="round" aria-label="Mute (M)" title="Mute (M)" data-i18n-aria="hud.muteAria" data-i18n-title="hud.muteAria">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15 9c1.6 1.7 1.6 4.3 0 6M17.6 6.5c3 3 3 8 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="cross" d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
-      <button id="btn-pause" class="round" aria-label="Pause (Esc)" title="Pause (Esc)">
+      <button id="btn-pause" class="round" aria-label="Pause (Esc)" title="Pause (Esc)" data-i18n-aria="hud.pauseAria" data-i18n-title="hud.pauseAria">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.5" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.5" fill="currentColor"/></svg>
       </button>
     </div>
@@ -123,41 +123,47 @@
     <h1 class="logo" aria-label="Boo-christmas">
       <span class="ch b" data-ch="B"><span class="f">B</span><svg class="logo-hat" viewBox="0 0 130 100" aria-hidden="true"><path d="M20 66C24 26 62 4 92 16c16 7 22 22 20 40-9-13-22-17-33-13 8 9 11 18 11 26z" fill="#ef3b55" stroke="#0b1030" stroke-width="7" stroke-linejoin="round"/><rect x="8" y="58" width="92" height="27" rx="13.5" fill="#fff" stroke="#0b1030" stroke-width="7"/><circle cx="113" cy="60" r="12" fill="#fff" stroke="#0b1030" stroke-width="7"/></svg></span><span class="ch eye"><i></i></span><span class="ch eye"><i></i></span><span class="ch dash"></span><span class="ch red" data-ch="C"><span class="f">C</span></span><span class="ch red" data-ch="H"><span class="f">H</span></span><span class="ch red" data-ch="R"><span class="f">R</span></span><span class="ch red" data-ch="I"><span class="f">I</span></span><span class="ch red" data-ch="S"><span class="f">S</span></span><span class="ch red" data-ch="T"><span class="f">T</span></span><span class="ch red" data-ch="M"><span class="f">M</span></span><span class="ch red" data-ch="A"><span class="f">A</span></span><span class="ch red" data-ch="S"><span class="f">S</span></span>
     </h1>
-    <p class="tagline">Be the Christmas spirit. <b>Literally.</b></p>
+    <p class="tagline" data-i18n-html="title.tagline">Be the Christmas spirit. <b>Literally.</b></p>
     </header>
 
     <div class="title-bottom">
-      <button id="btn-start" class="btn big snowcap"><span>Start haunting</span></button>
+      <button id="btn-start" class="btn big snowcap"><span data-i18n="title.start">Start haunting</span></button>
       <ul class="howto">
         <li>
           <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="22" y="4" width="20" height="30" rx="10" fill="none" stroke="#fff" stroke-width="3"/><line x1="32" y1="9" x2="32" y2="17" stroke="#ffd257" stroke-width="3" stroke-linecap="round"/><path d="M6 24l7-6v12zM58 24l-7-6v12zM32 46l-6-7h12z" fill="#bfe3ff"/></svg>
-          <p><b>Float</b> — Boo follows your mouse. <kbd>WASD</kbd> / arrows / touch work too.</p>
+          <p data-i18n-html="title.howFloat"><b>Float</b> — Boo follows your mouse. <kbd>WASD</kbd> / arrows / touch work too.</p>
         </li>
         <li>
           <svg viewBox="0 0 64 48" aria-hidden="true"><ellipse cx="32" cy="25" rx="26" ry="18" fill="none" stroke="#bfe3ff" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round"/><circle cx="8" cy="19" r="3.4" fill="#ef3b55"/><circle cx="20" cy="9.5" r="3.4" fill="#ffd257"/><circle cx="44" cy="9.5" r="3.4" fill="#22b07a"/><circle cx="56" cy="19" r="3.4" fill="#5aa0ff"/><circle cx="50" cy="38" r="3.4" fill="#ff7ac0"/><circle cx="14" cy="38" r="3.4" fill="#ffd257"/><path d="M32 12l9 13h-5l7 10H21l7-10h-5z" fill="#22b07a"/><rect x="30" y="35" width="4" height="5" fill="#8a5a3c"/></svg>
-          <p><b>Loop</b> — circle anything with your fairy lights to switch it on. Bigger loops, bigger combos.</p>
+          <p data-i18n-html="title.howLoop"><b>Loop</b> — circle anything with your fairy lights to switch it on. Bigger loops, bigger combos.</p>
         </li>
         <li>
           <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M21 44V23c0-9 5-15 11-15s11 6 11 15v21l-4-4-3.5 4-3.5-4-3.5 4-3.5-4z" fill="#f4f8ff"/><ellipse cx="28" cy="22" rx="2.2" ry="3.4" fill="#0b1030"/><ellipse cx="36" cy="22" rx="2.2" ry="3.4" fill="#0b1030"/><ellipse cx="32" cy="30" rx="2.8" ry="3.6" fill="#0b1030"/><path d="M12 14l-7-4M10 26H2M52 14l7-4M54 26h8M14 37l-6 4M50 37l6 4" stroke="#ffd257" stroke-width="3" stroke-linecap="round"/></svg>
-          <p><b>Boo!</b> — <kbd>Space</kbd> or click flips the Humbugs. Then loop them to gift-wrap them.</p>
+          <p data-i18n-html="title.howBoo"><b>Boo!</b> — <kbd>Space</kbd> or click flips the Humbugs. Then loop them to gift-wrap them.</p>
         </li>
       </ul>
-      <p class="credits"><span class="credits-by">made by <a href="https://github.com/opZywl" target="_blank" rel="noopener">Lucas Lima (opZywl)</a></span><span class="credits-tech"> · three.js r<span id="three-rev"></span> · no image or audio files, it's all code · planet seed <code id="seed-label">…</code></span></p>
+      <p class="credits"><span class="credits-by"><span data-i18n="title.madeBy">made by</span> <a href="https://github.com/opZywl" target="_blank" rel="noopener">Lucas Lima (opZywl)</a></span><span class="credits-tech"> · three.js r<span id="three-rev"></span> · <span data-i18n="title.noAssets">no image or audio files, it's all code</span> · <span data-i18n="title.seed">planet seed</span> <code id="seed-label">…</code></span></p>
+      <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="lang.aria">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="pt-BR" aria-pressed="false">PT</button>
+      </div>
     </div>
   </section>
 
   <!-- ───────────── pause ───────────── -->
   <section id="pause" class="screen dim hidden">
     <div class="card snowcap">
-      <h2>Paused</h2>
-      <p class="sub">The Humbugs are waiting patiently.<br><small>(They are not.)</small></p>
+      <h2 data-i18n="pause.title">Paused</h2>
+      <p class="sub" data-i18n-html="pause.sub">The Humbugs are waiting patiently.<br><small>(They are not.)</small></p>
       <p class="info" id="pause-info"></p>
       <div class="row">
-        <button id="btn-resume" class="btn">Back to haunting</button>
-        <button id="btn-restart" class="btn alt">Restart night</button>
+        <button id="btn-resume" class="btn" data-i18n="pause.resume">Back to haunting</button>
+        <button id="btn-restart" class="btn alt" data-i18n="pause.restart">Restart night</button>
       </div>
-      <p class="keys"><kbd>Esc</kbd> pause · <kbd>E</kbd> use wreath · <kbd>M</kbd> mute · <kbd>G</kbd> big globe · <kbd>H</kbd> hide HUD</p>
-      <p class="by">Boo-christmas by <a href="https://github.com/opZywl" target="_blank" rel="noopener">Lucas Lima (opZywl)</a></p>
+      <p class="keys" data-i18n-html="pause.keys"><kbd>Esc</kbd> pause · <kbd>E</kbd> use wreath · <kbd>M</kbd> mute · <kbd>G</kbd> big globe · <kbd>H</kbd> hide HUD</p>
+      <div class="lang-switch small" role="group" aria-label="Language" data-i18n-aria="lang.aria">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="pt-BR" aria-pressed="false">PT</button>
+      </div>
+      <p class="by"><span data-i18n="pause.by">Boo-christmas by</span> <a href="https://github.com/opZywl" target="_blank" rel="noopener">Lucas Lima (opZywl)</a></p>
     </div>
   </section>
 
@@ -172,29 +178,38 @@
       <h2 id="res-title">Merry Boo-christmas!</h2>
       <p class="sub" id="res-sub"></p>
       <dl class="stats">
-        <div><dt>Christmas spirit</dt><dd id="st-spirit">0%</dd></div>
-        <div><dt>Loops closed</dt><dd id="st-loops">0</dd></div>
-        <div><dt>Biggest loop</dt><dd id="st-big">0</dd></div>
-        <div><dt>Humbugs gift-wrapped</dt><dd id="st-wrapped">0</dd></div>
-        <div><dt>Live catches</dt><dd id="st-live">0</dd></div>
-        <div><dt>Time to spare</dt><dd id="st-time">0:00</dd></div>
-        <div class="total"><dt>Score</dt><dd id="st-score">0</dd></div>
+        <div><dt data-i18n="res.spirit">Christmas spirit</dt><dd id="st-spirit">0%</dd></div>
+        <div><dt data-i18n="res.loops">Loops closed</dt><dd id="st-loops">0</dd></div>
+        <div><dt data-i18n="res.biggest">Biggest loop</dt><dd id="st-big">0</dd></div>
+        <div><dt data-i18n="res.wrapped">Humbugs gift-wrapped</dt><dd id="st-wrapped">0</dd></div>
+        <div><dt data-i18n="res.live">Live catches</dt><dd id="st-live">0</dd></div>
+        <div><dt data-i18n="res.time">Time to spare</dt><dd id="st-time">0:00</dd></div>
+        <div class="total"><dt data-i18n="res.score">Score</dt><dd id="st-score">0</dd></div>
       </dl>
       <p class="keep" id="res-keep"></p>
       <p class="best" id="res-best"></p>
       <div class="row">
         <button id="btn-next" class="btn">Next night →</button>
-        <button id="btn-retry" class="btn alt">Haunt it again</button>
-        <button id="btn-share" class="btn alt">Copy result</button>
+        <button id="btn-retry" class="btn alt" data-i18n="res.retry">Haunt it again</button>
+        <button id="btn-share" class="btn alt" data-i18n="res.share">Copy result</button>
       </div>
     </div>
   </section>
 
-  <div id="fade" class="fade on"><span>waking the ghost…</span></div>
+  <div id="fade" class="fade on"><span data-i18n="fade.loading">waking the ghost…</span></div>
 </div>
 
-<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 20px system-ui">Boo-christmas needs JavaScript (and WebGL 2). Boo.</p></noscript>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 20px system-ui;text-align:center">Boo-christmas needs JavaScript (and WebGL 2). Boo.<br>O Boo-christmas precisa de JavaScript (e WebGL 2). Boo.</p></noscript>
 <script>
+  (function () {
+    var l = '';
+    try { l = new URLSearchParams(location.search).get('lang') || localStorage.getItem('boomas.lang') || ''; } catch (e) { l = ''; }
+    if (!l) l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    l = /^pt/i.test(l) ? 'pt-BR' : 'en';
+    document.documentElement.lang = l;
+    var s = document.querySelector('#fade span');
+    if (s && l === 'pt-BR') s.textContent = 'acordando o fantasma…';
+  })();
   // The game is a couple of dozen separate files. If one fails to arrive (flaky Wi-Fi, a dev server
   // dropping a connection) nothing would start, so reload a couple of times before giving up.
   function booRetry() {
@@ -203,7 +218,8 @@
     if (n < 2) { setTimeout(function () { location.reload(); }, 500 + n * 900); return; }
     try { sessionStorage.removeItem('boomas.retry'); } catch (e) { /* fine */ }
     var f = document.getElementById('fade');
-    if (f) f.innerHTML = '<span style="max-width:30em;text-align:center;padding:1em;animation:none">Boo-christmas couldn\'t load all of its files.<br><a href="" style="color:#ffd257">Try again</a></span>';
+    var pt = document.documentElement.lang === 'pt-BR';
+    if (f) f.innerHTML = '<span style="max-width:30em;text-align:center;padding:1em;animation:none">' + (pt ? 'O Boo-christmas não conseguiu carregar todos os arquivos.<br><a href="" style="color:#ffd257">Tentar de novo</a>' : 'Boo-christmas couldn\'t load all of its files.<br><a href="" style="color:#ffd257">Try again</a>') + '</span>';
   }
 </script>
 <script type="module" src="src/main.js" onerror="booRetry()"></script>

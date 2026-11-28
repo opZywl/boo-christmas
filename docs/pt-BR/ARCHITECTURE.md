@@ -21,6 +21,8 @@ src/sky.js        aurora, estrelas, lua, atmosfera, neve caindo
 src/audio.js      música sintetizada + efeitos sonoros
 src/ui.js         HUD / menus / indicadores na borda da tela
 src/input.js      teclado, ponteiro, toque, controle
+src/strings.js    todo texto que o jogador vê, em inglês e em português do Brasil
+src/i18n.js       o idioma: t(), formato dos números, os botões EN / PT
 vendor/three      three.js r187 (sem modificações) + os dois addons de pós-processamento usados
 assets/fonts      a fonte Fredoka da interface
 scripts/          serve.mjs, build.mjs, site.mjs, check.mjs, smoke.mjs
@@ -65,6 +67,11 @@ docs/             estes documentos, screenshots e a animação do README
   (então só brilha o que está realmente *aceso*), e depois vem o tone-mapping ACES.
 - **As poças de luz** na neve são discos aditivos desenhados logo depois do terreno, sem teste de profundidade, então
   acompanham os morros sem z-fighting e todo o resto é desenhado por cima.
+- **Dois idiomas.** Todo texto que o jogador vê é uma chave em `src/strings.js`, em inglês e em português do Brasil. A
+  marcação estática usa atributos `data-i18n`; o código chama `t('chave', { valores })`. Um script curto dentro do
+  `index.html` escolhe o idioma antes de tudo carregar (o endereço, a escolha salva e por último o navegador), então a
+  tela de carregamento já aparece no idioma certo. Os números e o relógio também seguem o idioma: `6,825` e relógio
+  de 12 horas (9:00 PM) em inglês, `6.825` e relógio de 24 horas (21:00) em português.
 - **O planeta é procedural e tem semente:** terreno com ruído Perlin numa esfera-cubo, vilas, bosques e lagos
   posicionados por amostragem com rejeição.
 

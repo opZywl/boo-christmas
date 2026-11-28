@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { STRINGS } from '../src/strings.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const problems = [];
@@ -81,6 +82,37 @@ for (const file of appModules) {
   }
 }
 
+const langs = Object.keys(STRINGS);
+const base = STRINGS.en;
+const holes = (value) => (Array.isArray(value) ? `list of ${value.length}` : [...String(value).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(','));
+for (const lang of langs) {
+  for (const key of Object.keys(base)) {
+    if (!(key in STRINGS[lang])) fail(`src/strings.js: "${key}" has no ${lang} translation`);
+    else if (holes(STRINGS[lang][key]) !== holes(base[key])) fail(`src/strings.js: "${key}" in ${lang} has placeholders {${holes(STRINGS[lang][key])}}, en has {${holes(base[key])}}`);
+  }
+  for (const key of Object.keys(STRINGS[lang])) if (!(key in base)) fail(`src/strings.js: "${key}" exists in ${lang} but not in en`);
+}
+const usedKeys = new Map();
+const useKey = (key, from) => { if (!usedKeys.has(key)) usedKeys.set(key, from); };
+for (const [, key] of html.matchAll(/\sdata-i18n(?:-html|-aria|-title)?="([^"]+)"/g)) useKey(key, 'index.html');
+const keyPrefixes = [...new Set(Object.keys(base).map((key) => key.split('.')[0]))].join('|');
+const keyRe = new RegExp(`'((?:${keyPrefixes})\\.\\w+)'(?!\\s*\\+)`, 'g');
+for (const file of appModules) {
+  if (rel(file) === 'src/strings.js') continue;
+  for (const [, key] of readFileSync(file, 'utf8').matchAll(keyRe)) useKey(key, rel(file));
+}
+const config = readFileSync(join(root, 'src/config.js'), 'utf8');
+const blockKeys = (name) => {
+  const block = config.slice(config.indexOf(`export const ${name} = {`), config.indexOf('\n};', config.indexOf(`export const ${name} = {`)));
+  return [...block.matchAll(/^ {2}(\w+): \{/gm)].map((m) => m[1]);
+};
+for (const k of blockKeys('BIOMES')) useKey(`biome.${k}`, 'src/config.js BIOMES');
+for (const k of blockKeys('WEATHER')) { useKey(`weather.${k}`, 'src/config.js WEATHER'); useKey(`weatherNote.${k}`, 'src/config.js WEATHER'); }
+const buffs = readFileSync(join(root, 'src/ui.js'), 'utf8').match(/const BUFFS = \[([^\]]*)\]/);
+for (const [, k] of (buffs ? buffs[1] : '').matchAll(/'(\w+)'/g)) useKey(`buff.${k}`, 'src/ui.js BUFFS');
+for (let stars = 0; stars <= 3; stars++) { useKey(`res.title${stars}`, 'src/main.js results'); useKey(`res.sub${stars}`, 'src/main.js results'); }
+for (const [key, from] of usedKeys) if (!(key in base)) fail(`${from}: text key "${key}" is not in src/strings.js`);
+
 const docs = readdirSync(join(root, 'docs'), { recursive: true })
   .map((p) => `docs/${String(p).split(sep).join('/')}`)
   .filter((p) => p.endsWith('.md'));
@@ -108,4 +140,4 @@ if (problems.length) {
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`check: ${htmlRefs.length} page references, ${modules.size} modules, ${idRefs} element lookups, ${docLinks} links in ${markdown.length} docs, all fine`);
+console.log(`check: ${htmlRefs.length} page references, ${modules.size} modules, ${idRefs} element lookups, ${Object.keys(base).length} texts in ${langs.join(' + ')} (${usedKeys.size} used), ${docLinks} links in ${markdown.length} docs, all fine`);

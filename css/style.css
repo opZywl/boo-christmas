@@ -269,6 +269,36 @@ kbd {
 .credits a, .card .by a { color: rgba(255, 255, 255, .9); font-weight: 600; text-decoration: none; pointer-events: auto; }
 .credits a:hover, .card .by a:hover { color: var(--gold); text-decoration: underline; }
 
+.lang-switch {
+  position: absolute;
+  top: calc(12px + var(--safe-t));
+  right: calc(14px + var(--safe-r));
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(11, 16, 48, .6);
+  border: 2px solid rgba(255, 255, 255, .28);
+  box-shadow: 0 4px 14px rgba(0, 0, 20, .35);
+  pointer-events: auto;
+}
+.lang-switch button {
+  font: 700 13px / 1 var(--font);
+  letter-spacing: .05em;
+  color: rgba(220, 230, 255, .78);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.lang-switch button:hover { color: #fff; }
+.lang-switch button.on { color: var(--ink); background: var(--gold); }
+.lang-switch button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.card .lang-switch.small { position: static; display: inline-flex; margin: 1.1em 0 0; box-shadow: none; }
+
 /* buttons */
 .btn {
   position: relative;
@@ -1012,6 +1042,12 @@ body.photo #hud, body.photo #popups, body.photo #banner { display: none; }
 }
 @media (max-height: 560px) {
   .howto li:nth-child(n + 2) { display: none; }
+}
+@media (max-width: 900px) {
+  .title-bottom > .lang-switch { position: static; }
+}
+@media (max-width: 900px) and (max-height: 560px) {
+  .title-bottom > .lang-switch { position: absolute; top: auto; bottom: calc(10px + var(--safe-b)); }
 }
 @media (max-height: 430px) {
   .hud { --globe: 72px; }

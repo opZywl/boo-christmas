@@ -3,6 +3,10 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { STRINGS } from '../src/strings.js';
+
+const EN = STRINGS.en;
+const PT = STRINGS['pt-BR'];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = join(root, 'test-results');
@@ -74,9 +78,19 @@ async function smoke(browser, target) {
   const expect = (ok, message) => {
     if (!ok) throw new Error(message);
   };
+  const text = async (selector) => ((await page.textContent(selector)) || '').trim();
+  const expectText = async (selector, want, when) => {
+    const got = await text(selector);
+    expect(got === want, `${when}: expected ${selector} to read "${want}", got "${got}"`);
+  };
+  const expectLang = async (want, when) => {
+    const got = await page.evaluate(() => ({ html: document.documentElement.lang, saved: localStorage.getItem('boomas.lang') }));
+    expect(got.html === want && got.saved === want, `${when}: expected language ${want}, got ${JSON.stringify(got)}`);
+  };
+  const plain = (html) => html.replace(/<[^>]+>/g, '');
 
   try {
-    await page.goto(`${base}?manual&seed=ci-smoke`, { waitUntil: 'load', timeout: 60000 });
+    await page.goto(`${base}?manual&seed=ci-smoke&lang=en`, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => window.boo || /couldn.t/.test(document.getElementById('fade')?.textContent || ''), null, { timeout: 60000 });
     expect(await page.evaluate(() => !!window.boo), `the game did not start: ${(await page.textContent('#fade'))?.trim()}`);
 
@@ -84,12 +98,21 @@ async function smoke(browser, target) {
     await page.waitForFunction(() => !document.getElementById('fade').classList.contains('on'), null, { timeout: 15000 });
     const titleColours = await colourVariety(page);
     expect(titleColours >= 6, `the title screen looks blank (${titleColours} distinct colours)`);
+    await expectText('#btn-start', EN['title.start'], 'title in English');
     await shot('1-title');
+
+    await page.click('#title [data-lang="pt-BR"]');
+    await expectLang('pt-BR', 'after choosing PT on the title screen');
+    await expectText('#btn-start', PT['title.start'], 'title in Portuguese');
+    await expectText('#title .tagline', plain(PT['title.tagline']), 'title in Portuguese');
+    expect((await page.title()) === PT['doc.title'], `title in Portuguese: document title is "${await page.title()}"`);
+    await shot('1b-title-pt');
 
     await page.click('#btn-start', { force: true });
     await page.evaluate(() => window.boo.step(3));
     let now = await game();
     expect(now.state === 'play' && now.night === 1, `after Start: expected night 1 in play, got ${JSON.stringify(now)}`);
+    await expectText('#banner h3', PT['night.title'].replace('{n}', '1'), 'night 1 in Portuguese');
 
     await page.evaluate(() => {
       window.boo.autopilot(true);
@@ -108,13 +131,28 @@ async function smoke(browser, target) {
     now = await game();
     expect(now.state === 'results', `after lighting everything: expected the results card, got ${JSON.stringify(now)}`);
     await page.waitForSelector('#results:not(.hidden)', { timeout: 10000 });
+    await expectText('#btn-next', PT['res.next'].replace('{n}', '2'), 'results in Portuguese');
+    await expectText('#res-title', PT['res.title3'], 'results in Portuguese');
     await shot('3-results');
 
-    await page.click('#btn-next', { force: true });
+    await page.click('#btn-next');
     await page.evaluate(() => window.boo.step(3));
     now = await game();
     expect(now.state === 'play' && now.night === 2, `after Next night: expected night 2 in play, got ${JSON.stringify(now)}`);
-    await shot('4-night-2');
+
+    await page.evaluate(() => window.boo.game.togglePause(true));
+    await page.waitForSelector('#pause:not(.hidden)', { timeout: 10000 });
+    expect((await text('#pause-info')).startsWith(PT['night.title'].replace('{n}', '2')), `pause in Portuguese: info reads "${await text('#pause-info')}"`);
+    await page.click('#pause [data-lang="en"]');
+    await expectLang('en', 'after choosing EN in the pause menu');
+    await expectText('#pause h2', EN['pause.title'], 'pause in English');
+    expect((await text('#pause-info')).startsWith(EN['night.title'].replace('{n}', '2')), `pause in English: info reads "${await text('#pause-info')}"`);
+    await shot('4-pause-en');
+    await page.click('#btn-resume');
+    await page.evaluate(() => window.boo.step(2));
+    now = await game();
+    expect(now.state === 'play' && now.night === 2, `after resuming: expected night 2 in play, got ${JSON.stringify(now)}`);
+    await shot('5-night-2');
 
     expect(!errors.length, `the page reported problems:\n    ${errors.join('\n    ')}`);
     console.log(`smoke ${name}: ok  (title ${titleColours} colours, night ${playColours} colours)  ${base}`);

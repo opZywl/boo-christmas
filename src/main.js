@@ -18,6 +18,7 @@ import { AudioEngine } from './audio.js';
 import { UI } from './ui.js';
 import { Minimap } from './minimap.js';
 import { Input } from './input.js';
+import { list, num, onLang, setLang, t, times } from './i18n.js';
 import {
   clamp, lerp, TAU, RNG, anyTangent, gnomonic, pointInPoly, polyArea, easeInOutCubic,
   tangentToward, projectTangent, offsetOnSphere, quatFromUpYaw,
@@ -35,8 +36,7 @@ const _up = new THREE.Vector3();
 const SEED_WORDS = ['tinsel', 'holly', 'nutmeg', 'mitten', 'cocoa', 'jingle', 'frosty', 'cinder', 'marzipan', 'icicle', 'bauble', 'chestnut', 'ginger', 'pudding', 'sleigh', 'figgy', 'yule', 'cranberry', 'twinkle', 'pinecone'];
 const NAME_A = ['Tinsel', 'Mitten', 'Nutmeg', 'Cocoa', 'Frost', 'Jingle', 'Holly', 'Pudding', 'Icicle', 'Ginger', 'Bauble', 'Figgy', 'Snowdrop', 'Chestnut'];
 const NAME_B = ['ton', 'berg', ' Hollow', 'wick', ' Crossing', 'ville', ' Nook', 'stead', ' Drift', 'by-the-Pole'];
-const WORDS = ['', 'Twinkle!', 'Jolly!', 'Festive!', 'Merry!', 'Dazzling!', 'Sleigh!', 'Tinsel-tastic!', 'Yule rule!', 'HO HO HOLY NIGHT!'];
-const BAHS = ['Bah!', 'Humbug!', 'Hmph.', 'Bah!', 'Tsk.', 'Bah, lights.'];
+const pick = (items) => items[(Math.random() * items.length) | 0];
 const STREAK_TIME = 7;
 // Screen markers live in fixed slots, so each DOM element keeps the same job from frame to frame:
 // chewing Humbugs, the power-up, presents, groups of dark things, and single stragglers.
@@ -45,7 +45,6 @@ const STREAK_TIME = 7;
 const SLOT = { bug: 0, bugN: 4, pick: 4, gift: 5, giftN: 3, group: 8, groupN: 6, bulb: 14, bulbN: 6 };
 const MARKER_SLOTS = 20;
 const GOLD_PRESENT = 4; // the yellow one with the red ribbon
-const times = (k) => '×' + String(+k.toFixed(2));
 
 const FinalShader = {
   name: 'BooFinal',
@@ -258,8 +257,10 @@ class Game {
       boo: () => { this.audio.start(); this.input.events.boo = true; },
       wreath: () => { this.audio.start(); this.input.events.wreath = true; },
       sound: (kind) => this.audio.ui(kind),
+      lang: (next) => setLang(next),
     });
-    this.ui.setSeed(this.seed + (this.best ? ` · your best ${this.best.toLocaleString('en-US')}` : ''));
+    onLang(() => this._relabel());
+    this.ui.setSeed(this._seedLabel());
     this.ui.setMuted(this.audio.muted);
 
     // browsers only let audio begin from inside a real user gesture
@@ -292,7 +293,7 @@ class Game {
       const tierY = 3 + i * 2.2;
       _v.copy(G.pos).addScaledVector(G.n, tierY);
       this.fx.burst(_v, G.n, 40, CFG.bulbColors, { speed: 9, life: 1.0, size: 0.45, spread: 1.4, upBias: 0.2, jitter: 3 });
-      this.ui.popup(_v2.copy(G.top), i === 4 ? 'The Great Tree is ready…' : 'The Great Tree glows!', 'note', 1.6);
+      this.ui.popup(_v2.copy(G.top), t(i === 4 ? 'tree.ready' : 'tree.glows'), 'note', 1.6);
     };
   }
 
@@ -354,7 +355,22 @@ class Game {
 
   _progText(pr = this.prog) {
     const pct = Math.round((pr.speed - 1) * 100);
-    return `${Math.round(pr.len)} m of lights` + (pct > 0 ? ` · +${pct}% speed` : '');
+    return t('prog.lights', { m: Math.round(pr.len) }) + (pct > 0 ? t('prog.speed', { pct }) : '');
+  }
+
+  _seedLabel() {
+    return this.seed + (this.best ? t('seed.best', { score: num(this.best) }) : '');
+  }
+
+  _pauseInfo() {
+    const P = this.world.params;
+    return t('pause.info', { n: this.night, biome: t('biome.' + P.biomeKey), weather: t('weather.' + P.weatherKey), progress: this._progText() });
+  }
+
+  _relabel() {
+    this.ui.relabel();
+    this.ui.setSeed(this._seedLabel());
+    if (this.state !== 'title') this.ui.setPauseInfo(this._pauseInfo());
   }
 
   // ============================================================ timers
@@ -449,19 +465,20 @@ class Game {
     this.ui.setClock(0, this.duration);
     this.audio.setMode('play');
     const P = W.params, carried = this.prog.len > CFG.garland.startLen || this.prog.speed > 1;
-    this.ui.banner(`Night ${n}`, n === 1 ? `${this.planetName()} · 9 PM · light it all before midnight` : `${this.planetName()} · ${P.biome.name} · ${P.weather.name}`);
-    this.ui.setPauseInfo(`Night ${n} · ${P.biome.name} · ${P.weather.name} · ${this._progText()}`);
+    this.ui.banner(t('night.title', { n }), n === 1 ? t('night.first', { planet: this.planetName() }) : `${this.planetName()} · ${t('biome.' + P.biomeKey)} · ${t('weather.' + P.weatherKey)}`);
+    this.ui.setPauseInfo(this._pauseInfo());
     // after night one: what the weather will do tonight, and what you've brought with you
     const brief = [];
-    if (P.weather.note) brief.push(`<b>${P.weather.name}</b>: ${P.weather.note}.`);
+    const note = t('weatherNote.' + P.weatherKey);
+    if (note) brief.push(`<b>${t('weather.' + P.weatherKey)}</b>: ${note}.`);
     if (carried) {
       const pct = Math.round((this.prog.speed - 1) * 100);
-      brief.push(`You start with <b>${Math.round(this.prog.len)} m</b> of lights${pct > 0 ? ` and <b>+${pct}%</b> speed` : ''}.`);
+      brief.push(t('night.carry', { m: Math.round(this.prog.len), speed: pct > 0 ? t('night.carrySpeed', { pct }) : '' }));
     }
     if (n > 1 && brief.length) this.after(1.6, () => { if (this.state === 'play') this.ui.hint(brief.join(' '), 8); });
     this.guideOn = false;
     if (n === 1 && !this.seen.loop) {
-      this.after(2.6, () => { if (!this.seen.loop) this.ui.hint('Draw a <b>loop</b> around the trees with your fairy lights to switch them on!', 9); });
+      this.after(2.6, () => { if (!this.seen.loop) this.ui.hint(t('hint.firstLoop'), 9); });
       this._placeGuide();
     }
   }
@@ -517,12 +534,12 @@ class Game {
       W.great.starTarget = 1;
       this.flash = 0.55;
       this.audio.fanfare();
-      this.ui.banner('Christmas is saved!', 'Every last light is on.');
+      this.ui.banner(t('banner.saved'), t('banner.savedSub'));
       this.humbugs.list.slice().forEach((b, i) => this.after(0.4 + i * 0.16, () => this._wrapBug(b, i, 1, 1, true)));
       for (let i = 0; i < 20; i++) this.after(0.7 + i * 0.33 + Math.random() * 0.2, () => this._firework(2.6));
       this.after(1.2, () => this.audio.toll(0, 0.22));
     } else {
-      this.ui.banner('Midnight!', `Christmas arrived at ${Math.round(spirit * 100)}% sparkle.`);
+      this.ui.banner(t('banner.midnight'), t('banner.midnightSub', { pct: Math.round(spirit * 100) }));
       for (let i = 0; i < 4; i++) this.audio.toll(i * 1.25, 0.3);
       this.audio.sad();
       const n = Math.round(spirit * 8);
@@ -549,17 +566,12 @@ class Game {
     const W = this.world, win = this.won, spirit = W.spirit;
     const stars = win ? 3 : spirit >= 0.75 ? 2 : spirit >= 0.4 ? 1 : 0;
     const pct = Math.round(spirit * 100);
-    const copy = [
-      ['Total humbug', `Only ${pct}% of ${this.planetName()} was lit at midnight. The Humbugs are insufferable.`],
-      ['A bit bah', `${pct}% sparkle. Christmas happened, technically.`],
-      ['So nearly merry', `${pct}% of the lights were on. One more loop would have done it!`],
-      ['Merry Boo-christmas!', `You lit every last bulb in ${this.planetName()}. You <i>are</i> the Christmas spirit.`],
-    ][stars];
+    const copy = [t('res.title' + stars), t('res.sub' + stars, { pct, planet: this.planetName() })];
     this.reward = this._reward(stars);
     const rw = this.reward, bits = [];
-    if (rw.len > 0) bits.push(`<b>+${rw.len} m</b> of lights`);
-    if (rw.speed > 0) bits.push(`<b>+${Math.round(rw.speed * 100)}%</b> speed`);
-    const keep = bits.length ? `Night ${this.night + 1} starts with ${bits.join(' and ')}` : stars ? '' : 'Earn a star to carry lights and speed into the next night';
+    if (rw.len > 0) bits.push(t('res.keepLen', { m: rw.len }));
+    if (rw.speed > 0) bits.push(t('res.keepSpeed', { pct: Math.round(rw.speed * 100) }));
+    const keep = bits.length ? t('res.keep', { n: this.night + 1, bits: bits.join(t('res.and')) }) : stars ? '' : t('res.earnStar');
     const isBest = this.score > this.best;
     if (isBest) {
       this.best = this.score;
@@ -586,10 +598,10 @@ class Game {
     const r = this.lastResult;
     if (!r) return;
     const url = `${location.origin}${location.pathname}?seed=${encodeURIComponent(this.seed)}`;
-    const text = `👻🎄 Boo-christmas · night ${r.night} on planet "${this.seed}"\n${Math.round(r.spirit * 100)}% Christmas spirit ${'⭐'.repeat(r.stars) || '🪨'} · ${r.score.toLocaleString('en-US')} pts · ${r.wrapped} Humbugs gift-wrapped\n${url}`;
-    const done = () => { const old = btn.textContent; btn.textContent = 'Copied!'; setTimeout(() => (btn.textContent = old), 1400); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => window.prompt('Copy your result:', text));
-    else window.prompt('Copy your result:', text);
+    const text = t('share.text', { n: r.night, seed: this.seed, pct: Math.round(r.spirit * 100), stars: '⭐'.repeat(r.stars) || '🪨', score: num(r.score), wrapped: r.wrapped, url });
+    const done = () => { btn.textContent = t('res.copied'); setTimeout(() => (btn.textContent = t('res.share')), 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => window.prompt(t('res.copyPrompt'), text));
+    else window.prompt(t('res.copyPrompt'), text);
   }
 
   // ============================================================ the BOO
@@ -622,7 +634,7 @@ class Game {
       }
       if (flipped && !this.seen.flip) {
         this.seen.flip = true;
-        this.ui.hint('Belly up! Now <b>loop</b> the Humbug to gift-wrap it.', 6);
+        this.ui.hint(t('hint.bellyUp'), 6);
       }
     });
   }
@@ -668,7 +680,7 @@ class Game {
       const already = W.lightables.some((o) => o.lit && inside(o.n));
       this.fx.fill(pts, plane, W, [0.14, 0.22, 0.5]);
       this.audio.fizzle();
-      this.ui.popup(center, already ? 'Already twinkling!' : 'Nothing in there…', 'note', 1.3);
+      this.ui.popup(center, t(already ? 'pop.already' : 'pop.nothing'), 'note', 1.3);
       return;
     }
 
@@ -679,10 +691,10 @@ class Game {
     // Bonuses. Each one that applies multiplies the whole loop, and they stack.
     const live = bugs.filter((b) => this.humbugs.isLive(b)); // still on their feet: the hard way to catch one
     const B = CFG.bonus, bonuses = [];
-    if (streakMul > 1) bonuses.push(['Jolly streak', streakMul]);
-    if (live.length) bonuses.push([live.length > 1 ? `${live.length} live catches` : 'Live catch', B.live + (live.length - 1) * B.liveExtra]);
-    if (bugs.length > 1) bonuses.push([bugs.length === 2 ? 'Humbug pair' : bugs.length === 3 ? 'Humbug trio' : 'Humbug swarm', 1 + (bugs.length - 1) * B.pack]);
-    if (perfect) bonuses.push(['Perfect circle', B.circle]);
+    if (streakMul > 1) bonuses.push([t('bonus.streak'), streakMul]);
+    if (live.length) bonuses.push([live.length > 1 ? t('bonus.liveN', { n: live.length }) : t('bonus.live'), B.live + (live.length - 1) * B.liveExtra]);
+    if (bugs.length > 1) bonuses.push([t(bugs.length === 2 ? 'bonus.pair' : bugs.length === 3 ? 'bonus.trio' : 'bonus.swarm'), 1 + (bugs.length - 1) * B.pack]);
+    if (perfect) bonuses.push([t('bonus.circle'), B.circle]);
     const mul = bonuses.reduce((k, b) => k * b[1], 1);
 
     this.stats.loops++;
@@ -691,7 +703,7 @@ class Game {
     this.stats.bestMul = Math.max(this.stats.bestMul, count * mul);
     if (!this.seen.loop) {
       this.seen.loop = true;
-      this.ui.hint('Lovely! Bigger loops score more. Light the <b>whole planet</b> before midnight.', 6);
+      this.ui.hint(t('hint.lovely'), 6);
     }
 
     this.fx.fill(pts, plane, W, count >= 6 ? [1.15, 0.45, 0.8] : count >= 3 ? [1.05, 0.7, 0.22] : [0.7, 0.55, 0.3]);
@@ -710,7 +722,8 @@ class Game {
         else this._wrapBug(t.b, i, count, mul, false, isLive);
       });
     });
-    const word = perfect ? 'Perfect circle!' : WORDS[Math.min(count, WORDS.length - 1)];
+    const words = list('combo.words');
+    const word = perfect ? t('combo.perfect') : words[Math.min(count, words.length - 1)];
     // the stack of bonuses, one tag each, under the combo
     const tags = bonuses.map(([label, k], i) => `<em style="--i:${i}">${label} <b>${times(k)}</b></em>`).join('');
     this.ui.popup(W.surface(c, 8.5), `×${count}<small>${word}</small>${tags ? `<span class="tags">${tags}</span>` : ''}`, tags ? 'combo long' : 'combo', tags ? 2.5 : 1.6);
@@ -721,7 +734,7 @@ class Game {
     }
     if (live.length && !this.seen.live) {
       this.seen.live = true;
-      this.ui.hint('A <b>live catch</b>! Looping a Humbug that is still on its feet doubles the whole loop — and bonuses <b>stack</b>.', 7);
+      this.ui.hint(t('hint.liveCatch'), 7);
     }
   }
 
@@ -736,7 +749,7 @@ class Game {
     if (o.type === 'tree') this.fx.snowPuff(o.top, o.n, 5, 2.4, 0.8);
     if (o.type === 'snowman' && !this.seen.snowman) {
       this.seen.snowman = true;
-      this.ui.hint('That snowman is alive now. It throws <b>snowballs</b> at Humbugs for you.', 6);
+      this.ui.hint(t('hint.snowman'), 6);
     }
     this._spiritChanged();
   }
@@ -747,7 +760,7 @@ class Game {
     const pos = b.group.position.clone().addScaledVector(b.n, 0.6);
     const n = b.n.clone();
     if (!quiet) this.addScore(Math.round(250 * mult * streakMul), pos);
-    if (live) this.ui.popup(pos.clone().addScaledVector(n, 2.1), 'Live catch!', 'live', 1.5);
+    if (live) this.ui.popup(pos.clone().addScaledVector(n, 2.1), t('pop.live'), 'live', 1.5);
     this.audio.wrap();
     this.fx.burst(pos, n, live ? 30 : 18, [[6, 5, 2.5], [5, 5, 5], [6, 1.5, 3]], { speed: live ? 8 : 6, life: 0.7, size: 0.38 });
     this.fx.snowPuff(pos, n, 6, 2.2, 0.9, [1, 0.96, 0.86]);
@@ -755,14 +768,14 @@ class Game {
     this.after(0.26, () => (live ? this.presents.spawn(pos, n, 0, GOLD_PRESENT, true) : this.presents.spawn(pos, n)));
     if (!quiet && !this.seen.wrap) {
       this.seen.wrap = true;
-      this.ui.hint('Gift-wrapped! Every present makes your <b>string of lights longer</b>.', 6);
+      this.ui.hint(t('hint.wrapped'), 6);
     }
   }
 
   addScore(pts, pos) {
     this.score += pts;
     this.ui.setScore(this.score);
-    if (pos) this.ui.popup(pos, '+' + pts.toLocaleString('en-US'), 'score');
+    if (pos) this.ui.popup(pos, '+' + num(pts), 'score');
   }
 
   _spiritChanged() {
@@ -787,18 +800,18 @@ class Game {
     this.ui.popup(_v2.copy(_v).addScaledVector(b.n, 1.6), 'Bah!', 'bah');
     if (!this.seen.bug && this.state === 'play') {
       this.seen.bug = true;
-      this.ui.hint(`A <b>Humbug</b> — they chew the lights out! ${this.touch ? '<b>Tap</b>' : '<kbd>Space</kbd>'} to BOO it onto its back.`, 8);
+      this.ui.hint(t('hint.humbug', { key: t(this.touch ? 'key.tap' : 'key.space') }), 8);
     }
   }
 
   onBah(b) {
     if (b.n.dot(this.ghost.p) < Math.cos(24 / CFG.R)) return;
-    this.ui.popup(_v.copy(b.group.position).addScaledVector(b.n, 1.7), BAHS[(Math.random() * BAHS.length) | 0], 'bah');
+    this.ui.popup(_v.copy(b.group.position).addScaledVector(b.n, 1.7), pick(list('bah.list')), 'bah');
     this.audio.bah();
   }
 
   onGnawStart(b, o) {
-    this.ui.popup(_v.copy(o.top).addScaledVector(o.n, 0.6), 'nom nom…', 'bah', 1.3);
+    this.ui.popup(_v.copy(o.top).addScaledVector(o.n, 0.6), t('pop.nom'), 'bah', 1.3);
     this.audio.nibble(); // heard from anywhere: there's a marker to follow
   }
 
@@ -811,7 +824,7 @@ class Game {
   onUnlit(o) {
     this.world.setLit(o, false);
     this.audio.unlight();
-    this.ui.popup(o.top, 'Lights out. Bah!', 'sad', 1.4);
+    this.ui.popup(o.top, t('pop.lightsOut'), 'sad', 1.4);
     this.ui.lost();
     this.fx.snowPuff(o.top, o.n, 6, 1.6, 0.9, [0.28, 0.28, 0.38]);
     this._spiritChanged();
@@ -826,11 +839,11 @@ class Game {
 
   onSnip(b, pos) {
     this.audio.snip();
-    this.ui.popup(pos, 'Snip!', 'sad', 1.1);
+    this.ui.popup(pos, t('pop.snip'), 'sad', 1.1);
     this.fx.burst(pos, _n.copy(pos).normalize(), 12, [6, 5, 2], { speed: 5, life: 0.5, size: 0.3 });
     if (!this.seen.snip) {
       this.seen.snip = true;
-      this.ui.hint('Humbugs <b>chew through your string</b>. BOO them first — or risk it: a <b>live catch</b> is worth double.', 7);
+      this.ui.hint(t('hint.chew'), 7);
     }
   }
 
@@ -847,11 +860,11 @@ class Game {
       this.audio.hatOff();
       this.fx.addShake(0.75);
       this.fx.burst(g.pos, g.p, 22, [[6, 1, 1], [5, 5, 5]], { speed: 7, life: 0.6, size: 0.36 });
-      this.ui.popup(g.headWorld(_v, 2.1), 'My hat!', 'sad', 1.5);
+      this.ui.popup(g.headWorld(_v, 2.1), t('pop.myHat'), 'sad', 1.5);
       this.streak = 0;
       this.streakT = 0;
       this.stats.hats++;
-      this.ui.hint('No hat, no Christmas magic! <b>Go and grab it.</b>', 0);
+      this.ui.hint(t('hint.noHat'), 0);
     } else {
       g.invuln = 1.2;
       g.shock = 1;
@@ -862,9 +875,9 @@ class Game {
   onHatStolen(b) {
     this.audio.bah();
     this.audio.steal();
-    this.ui.popup(_v.copy(b.group.position).addScaledVector(b.n, 2.2), 'Mine!', 'bah', 1.5);
+    this.ui.popup(_v.copy(b.group.position).addScaledVector(b.n, 2.2), t('pop.mine'), 'bah', 1.5);
     this.fx.snowPuff(b.group.position, b.n, 6, 2.4, 0.8);
-    this.ui.hint(`That Humbug has <b>your hat</b>! Chase it and BOO it${this.touch ? '' : ' <kbd>Space</kbd>'} to make it drop.`, 0);
+    this.ui.hint(t('hint.hatThief', { key: this.touch ? '' : t('key.spaceAfter') }), 0);
   }
 
   onHatDropped(b) {
@@ -872,7 +885,7 @@ class Game {
     if (_dir.lengthSq() < 1e-8) anyTangent(b.n, _dir);
     _dir.applyAxisAngle(b.n, (Math.random() - 0.5) * 1.6);
     this.ghost.dropHat(_dir, 3.4);
-    if (this.state === 'play') this.ui.hint('Dropped it! <b>Grab your hat.</b>', 0);
+    if (this.state === 'play') this.ui.hint(t('hint.dropped'), 0);
   }
 
   onSnowball() {
@@ -902,7 +915,7 @@ class Game {
     this.fx.burst(g.pos, g.p, 14, PRESENT_GLOW[p.ci], { speed: 6, life: 0.6, size: 0.36 });
     g.celebrate(0.6);
     const gain = Math.round(this.garland.maxLen - before);
-    this.ui.popup(g.headWorld(_v, 1.9), gain > 0 ? `+${gain}m of lights!` : '+50', 'note', 1.3);
+    this.ui.popup(g.headWorld(_v, 1.9), gain > 0 ? t('pop.gain', { m: gain }) : '+50', 'note', 1.3);
     this.ui.setLights(this.garland.maxLen + this.garland.bonus);
   }
 
@@ -974,11 +987,7 @@ class Game {
     const key = 'pick_' + item.kind;
     if (this.seen[key]) return;
     this.seen[key] = true;
-    this.ui.hint({
-      star: 'A <b>shooting star</b> landed! Grab it: your string gets <b>much</b> longer for a few seconds.',
-      wreath: 'A <b>wreath</b>! Grab it and keep it for a good spot: it paints the <b>biggest circle</b> your string can close.',
-      cane: 'A <b>candy cane</b>! Grab it for a <b>sugar rush</b>.',
-    }[item.kind], 7);
+    this.ui.hint(t({ star: 'hint.pickStar', wreath: 'hint.pickWreath', cane: 'hint.pickCane' }[item.kind]), 7);
   }
 
   onPickup(item) {
@@ -992,7 +1001,7 @@ class Game {
     if (item.kind === 'star') {
       this.power = CFG.star.time;
       this.garland.bonus = CFG.star.bonus;
-      this.ui.popup(g.headWorld(_v, 3.4), 'Star power!<small>your string is HUGE — go big!</small>', 'combo', 1.9);
+      this.ui.popup(g.headWorld(_v, 3.4), t('pop.star'), 'combo', 1.9);
       this.ui.setPower(true);
       this.ui.setLights(this.garland.maxLen + this.garland.bonus);
       if (this.wreath.on) this._anchorWreath(); // more string, bigger ring
@@ -1001,15 +1010,15 @@ class Game {
       this.wreathHeld = true;
       this.wreathGood = false;
       this.wreathScanT = 0;
-      this.ui.popup(g.headWorld(_v, 3.4), 'A wreath!<small>keep it for a good spot</small>', 'combo', 1.9);
+      this.ui.popup(g.headWorld(_v, 3.4), t('pop.wreath'), 'combo', 1.9);
       if (!this.seen.wreathHeld) {
         this.seen.wreathHeld = true;
-        this.ui.hint(`You have a <b>wreath</b>. ${this.touch ? 'Tap it' : 'Press <kbd>E</kbd>'} where there's plenty to light: its number is what the ring would catch.`, 9);
+        this.ui.hint(t('hint.wreathHeld', { action: t(this.touch ? 'key.tapIt' : 'key.pressE') }), 9);
       }
     } else {
       this.rush = CFG.cane.time;
       this.audio.rush();
-      this.ui.popup(g.headWorld(_v, 3.4), 'Sugar rush!<small>zoom zoom zoom</small>', 'combo', 1.9);
+      this.ui.popup(g.headWorld(_v, 3.4), t('pop.cane'), 'combo', 1.9);
     }
   }
 
@@ -1043,7 +1052,7 @@ class Game {
       // no hat means no string — and a ring round nothing would be a waste of a good wreath
       this.audio.booNotReady();
       this.ui.wreathNope();
-      this.ui.popup(g.headWorld(_v, 2.2), g.hasHat ? 'Nothing to ring here…' : 'Not without my hat!', 'note', 1.2);
+      this.ui.popup(g.headWorld(_v, 2.2), t(g.hasHat ? 'pop.noRing' : 'pop.noHat'), 'note', 1.2);
       return;
     }
     this.wreathHeld = false;
@@ -1053,7 +1062,7 @@ class Game {
     this.flash = 0.2;
     this.fx.ring(g.p, this.world, PICKUP.wreath.ring, 1, 12, 0.7, 0.18);
     g.celebrate(0.7);
-    this.ui.popup(g.headWorld(_v, 3.4), 'Wreath!<small>follow the ring for a perfect circle</small>', 'combo', 1.9);
+    this.ui.popup(g.headWorld(_v, 3.4), t('pop.wreathGo'), 'combo', 1.9);
   }
 
   _anchorWreath() {
@@ -1396,7 +1405,7 @@ class Game {
       g.justGotHat = false;
       this.audio.hatOn();
       this.fx.burst(g.headWorld(_v, 1.2), g.p, 18, [[6, 1, 1], [5, 5, 5], [6, 4.5, 1]], { speed: 6, life: 0.7, size: 0.36 });
-      this.ui.popup(g.headWorld(_v, 2), 'Phew!', 'note', 1.1);
+      this.ui.popup(g.headWorld(_v, 2), t('pop.phew'), 'note', 1.1);
       this.ui.hint(null);
     }
 
@@ -1410,7 +1419,7 @@ class Game {
       const left = this.duration - this.elapsed;
       if (left <= 30 && !this.warned) {
         this.warned = true;
-        this.ui.hint('Half past eleven — <b>hurry!</b>', 4);
+        this.ui.hint(t('hint.hurry'), 4);
       }
       if (left <= 10 && left > 0) {
         const s = Math.ceil(left);
@@ -1450,8 +1459,7 @@ class Game {
       // say what the globe is for, once, at a moment when no other hint is talking
       if (!this.seen.globe && this.elapsed > (this.seen.loop ? 16 : 40) && !this.ui.hintEl.classList.contains('on')) {
         this.seen.globe = true;
-        const bigger = this.touch ? 'Tap it to make it bigger.' : '<kbd>G</kbd> makes it bigger.';
-        this.ui.hint(`Your <b>globe</b> shows the whole planet: the pale dots still need lighting. ${bigger}`, 7);
+        this.ui.hint(t('hint.globe', { bigger: t(this.touch ? 'key.globeTap' : 'key.globeG') }), 7);
       }
     }
     this.ui.update(rdt, this.camera);
@@ -1489,7 +1497,7 @@ try {
 } catch (err) {
   console.error(err);
   const f = document.getElementById('fade');
-  if (f) f.innerHTML = `<span style="max-width:30em;text-align:center;padding:1em">Boo-christmas couldn't start (it needs WebGL 2).<br><small>${String(err && err.message ? err.message : err)}</small></span>`;
+  if (f) f.innerHTML = `<span style="max-width:30em;text-align:center;padding:1em">${t('err.start')}<br><small>${String(err && err.message ? err.message : err)}</small></span>`;
 }
 
 // A small console API, because you were going to open the dev tools anyway.

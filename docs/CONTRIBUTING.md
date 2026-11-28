@@ -18,6 +18,8 @@ Bug reports, ideas and pull requests are welcome.
   binaries.
 - `vendor/three` is three.js r187, unmodified.
 - Paths in `index.html` stay relative, because the site lives under `/boo-christmas/`.
+- Every text the player sees goes in `src/strings.js`, in English **and** Portuguese, with the same `{placeholders}`.
+  `npm test` fails if a key is missing in either language or not used where it should be.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`, `fix: ...`).
 
 ## CI
@@ -26,8 +28,8 @@ Every push and pull request runs [`.github/workflows/ci.yml`](../.github/workflo
 
 | Job | What it does |
 |---|---|
-| **Lint & checks** | ESLint, then `scripts/check.mjs`: every file the page and its modules load exists, with the same letter case as on disk (Windows forgives a wrong case, GitHub Pages answers 404); no root-relative paths; every element id the code looks up is in `index.html`; every link and image in the docs exists. |
-| **Build & smoke test** | `npm run build` and `npm run site`, then `scripts/smoke.mjs` plays both in headless Chromium: title, night 1 (autopilot, a Humbug, a wreath), results, night 2. It fails on any page error, `console.error`, failed request or blank canvas, and keeps the screenshots as a build artifact. |
+| **Lint & checks** | ESLint, then `scripts/check.mjs`: every file the page and its modules load exists, with the same letter case as on disk (Windows forgives a wrong case, GitHub Pages answers 404); no root-relative paths; every element id the code looks up is in `index.html`; English and Portuguese have the same texts and placeholders, and every text key the page and the code use exists; every link and image in the docs exists. |
+| **Build & smoke test** | `npm run build` and `npm run site`, then `scripts/smoke.mjs` plays both in headless Chromium: title in English, switch to Portuguese, night 1 (autopilot, a Humbug, a wreath), results, night 2, switch back to English in the pause menu. It fails on any page error, `console.error`, failed request or blank canvas, and keeps the screenshots as a build artifact. |
 | **Deploy to GitHub Pages** | `main` only, after both jobs pass. |
 
 ## Deploy

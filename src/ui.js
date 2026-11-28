@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { CFG } from './config.js';
 import { clamp, tangentToward } from './utils.js';
+import { applyStatic, clock24, num, t, times } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const HB_COLORS = ['#ff4d63', '#ffd257', '#3fe08a', '#5aa0ff', '#ff7ac0'];
-const BUFFS = { star: 'Long string', wreath: 'Perfect circle', cane: 'Sugar rush' };
+const BUFFS = ['star', 'wreath', 'cane'];
 // Screen-edge pointers: how close together (px) two of a kind are rolled into one, and how many of
 // each kind may show at the edge at once. (The globe is the full picture; these are just the headlines.)
 const MERGE = { dark: 200, bug: 120, gift: 160 };
@@ -17,6 +18,7 @@ const _t = new THREE.Vector3();
 
 export class UI {
   constructor() {
+    applyStatic();
     this.hud = $('hud');
     this.title = $('title');
     this.pauseEl = $('pause');
@@ -52,10 +54,10 @@ export class UI {
     $('three-rev').textContent = THREE.REVISION;
     // one chip per power-up, shown while it is running
     this.buffEls = {};
-    for (const k in BUFFS) {
+    for (const k of BUFFS) {
       const el = document.createElement('div');
       el.className = 'buff ' + k;
-      el.innerHTML = `<i></i><span>${BUFFS[k]}</span>`;
+      el.innerHTML = `<i></i><span>${t('buff.' + k)}</span>`;
       $('buffs').appendChild(el);
       this.buffEls[k] = el;
     }
@@ -100,6 +102,10 @@ export class UI {
     click('btn-share', h.share);
     click('btn-mute', h.mute);
     click('btn-pause', h.pause);
+    for (const el of document.querySelectorAll('[data-lang]')) {
+      el.addEventListener('click', (e) => { e.currentTarget.blur(); this.sound('click'); h.lang(el.dataset.lang); });
+      el.addEventListener('pointerenter', () => this.sound('hover'));
+    }
     this.booBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); h.boo(); });
     this.wreathBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); h.wreath(); });
     this.wreathBtn.addEventListener('animationend', (e) => { if (e.animationName === 'nope') this.wreathBtn.classList.remove('nope'); });
@@ -146,7 +152,16 @@ export class UI {
 
   setScore(n, instant = false) {
     this.scoreTarget = n;
-    if (instant) { this.scoreShown = n; $('score').textContent = n.toLocaleString('en-US'); }
+    if (instant) { this.scoreShown = n; $('score').textContent = num(n); }
+  }
+
+  relabel() {
+    for (const k of BUFFS) this.buffEls[k].lastElementChild.textContent = t('buff.' + k);
+    $('score').textContent = num(Math.round(this.scoreShown));
+    if (this._clockArgs) {
+      this.lastClock = '';
+      this.setClock(...this._clockArgs);
+    }
   }
 
   bump(id) {
@@ -158,14 +173,15 @@ export class UI {
 
   /** elapsed/duration in seconds; the clock runs 9:00 PM → midnight. */
   setClock(elapsed, duration) {
+    this._clockArgs = [elapsed, duration];
     const frac = clamp(elapsed / duration);
     const mins = 21 * 60 + Math.floor(frac * 180);
     const h24 = Math.floor(mins / 60) % 24, m = mins % 60;
-    const text = `${h24 % 12 || 12}:${String(m).padStart(2, '0')}`;
+    const text = `${clock24() ? String(h24).padStart(2, '0') : h24 % 12 || 12}:${String(m).padStart(2, '0')}`;
     if (text !== this.lastClock) {
       this.lastClock = text;
       $('clock-time').textContent = text;
-      $('clock-ampm').textContent = h24 >= 12 ? 'PM' : 'AM';
+      $('clock-ampm').textContent = t(h24 >= 12 ? 'clock.pm' : 'clock.am');
     }
     $('clock-ring').style.strokeDashoffset = (frac * 100).toFixed(2);
     this.clock.classList.toggle('late', duration - elapsed <= 30 && elapsed < duration);
@@ -194,7 +210,7 @@ export class UI {
     const el = $('streak');
     if (n >= 2 && frac > 0) {
       el.classList.add('on');
-      $('streak-text').textContent = `Jolly streak ×${+mul.toFixed(2)}`;
+      $('streak-text').textContent = t('hud.streak', { mul: times(mul) });
       $('streak-bar').style.setProperty('--f', frac.toFixed(3));
     } else el.classList.remove('on');
   }
@@ -310,9 +326,9 @@ export class UI {
     $('st-live').textContent = r.live || 0;
     $('res-keep').innerHTML = r.keep || '';
     $('st-time').textContent = r.win ? `${Math.floor(r.timeLeft / 60)}:${String(Math.floor(r.timeLeft % 60)).padStart(2, '0')}` : '—';
-    $('st-score').textContent = r.score.toLocaleString('en-US');
-    $('res-best').innerHTML = r.isBest ? '<b>New best!</b>' : r.best ? `Best: <b>${r.best.toLocaleString('en-US')}</b>` : '';
-    $('btn-next').textContent = `Night ${r.night + 1} →`;
+    $('st-score').textContent = num(r.score);
+    $('res-best').innerHTML = r.isBest ? t('res.newBest') : r.best ? t('res.best', { score: num(r.best) }) : '';
+    $('btn-next').textContent = t('res.next', { n: r.night + 1 });
     const stars = $('stars').children;
     for (let i = 0; i < stars.length; i++) {
       stars[i].classList.remove('on');
@@ -500,7 +516,7 @@ export class UI {
     if (this.scoreShown !== this.scoreTarget) {
       const d = this.scoreTarget - this.scoreShown;
       this.scoreShown = Math.abs(d) < 3 ? this.scoreTarget : this.scoreShown + d * Math.min(1, dt * 9);
-      $('score').textContent = Math.round(this.scoreShown).toLocaleString('en-US');
+      $('score').textContent = num(Math.round(this.scoreShown));
     }
   }
 }
