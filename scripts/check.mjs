@@ -17,10 +17,11 @@ function sameCaseOnDisk(abs) {
   return true;
 }
 
-function expectFile(abs, from) {
+function expectPath(abs, from, { allowDir = false } = {}) {
   if (abs !== root && !abs.startsWith(root + sep)) return fail(`${from}: "${rel(abs)}" points outside the project`), false;
-  if (!existsSync(abs) || !statSync(abs).isFile()) return fail(`${from}: "${rel(abs)}" does not exist`), false;
-  if (!sameCaseOnDisk(abs)) return fail(`${from}: "${rel(abs)}" has different letter case on disk (works on Windows, 404 on GitHub Pages)`), false;
+  if (!existsSync(abs)) return fail(`${from}: "${rel(abs)}" does not exist`), false;
+  if (!allowDir && !statSync(abs).isFile()) return fail(`${from}: "${rel(abs)}" is not a file`), false;
+  if (abs !== root && !sameCaseOnDisk(abs)) return fail(`${from}: "${rel(abs)}" has different letter case on disk (works on Windows, 404 on GitHub Pages)`), false;
   return true;
 }
 
@@ -36,13 +37,13 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 
 const htmlRefs = [...html.matchAll(/\s(?:src|href)="([^"]*)"/g)].map((m) => m[1]).filter((ref) => !external(ref));
 for (const ref of htmlRefs) {
-  if (expectRelative(ref, 'index.html')) expectFile(resolve(root, ref.split(/[?#]/)[0]), 'index.html');
+  if (expectRelative(ref, 'index.html')) expectPath(resolve(root, ref.split(/[?#]/)[0]), 'index.html');
 }
 
 const mapBlock = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
 const importMap = mapBlock ? JSON.parse(mapBlock[1]).imports || {} : {};
 for (const [name, target] of Object.entries(importMap)) {
-  if (expectRelative(target, `import map "${name}"`)) expectFile(resolve(root, target), `import map "${name}"`);
+  if (expectRelative(target, `import map "${name}"`)) expectPath(resolve(root, target), `import map "${name}"`);
 }
 
 const importRe = /^\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/gm;
@@ -63,7 +64,7 @@ while (queue.length) {
       fail(`${rel(file)}: bare import "${spec}" is not in the import map`);
       continue;
     }
-    if (expectFile(target, rel(file))) queue.push(target);
+    if (expectPath(target, rel(file))) queue.push(target);
   }
 }
 
@@ -80,13 +81,31 @@ for (const file of appModules) {
   }
 }
 
-const readme = readFileSync(join(root, 'README.md'), 'utf8');
-const readmeRefs = [...readme.matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((m) => m[1]).filter((ref) => !external(ref));
-for (const ref of readmeRefs) expectFile(resolve(root, ref), 'README.md');
+const docs = readdirSync(join(root, 'docs'), { recursive: true })
+  .map((p) => `docs/${String(p).split(sep).join('/')}`)
+  .filter((p) => p.endsWith('.md'));
+const markdown = ['README.md', 'README.pt-BR.md', ...docs];
+let docLinks = 0;
+for (const doc of markdown) {
+  const abs = join(root, doc);
+  if (!existsSync(abs)) {
+    fail(`${doc} is missing`);
+    continue;
+  }
+  const text = readFileSync(abs, 'utf8');
+  const refs = [
+    ...[...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]),
+    ...[...text.matchAll(/\s(?:src|href)="([^"]+)"/g)].map((m) => m[1]),
+  ].filter((ref) => !external(ref));
+  for (const ref of refs) {
+    docLinks++;
+    expectPath(resolve(dirname(abs), decodeURIComponent(ref.split('#')[0])), doc, { allowDir: true });
+  }
+}
 
 if (problems.length) {
   console.error(`check: ${problems.length} problem(s)\n`);
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log(`check: ${htmlRefs.length} page references, ${modules.size} modules, ${idRefs} element lookups, ${readmeRefs.length} README images, all fine`);
+console.log(`check: ${htmlRefs.length} page references, ${modules.size} modules, ${idRefs} element lookups, ${docLinks} links in ${markdown.length} docs, all fine`);

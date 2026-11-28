@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 80 96" width="80" height="96" role="img" aria-label="Boo, the ghost in a Santa hat">
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0; 0 -5; 0 0" dur="2.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1"/>
+    <path d="M14 70V36C14 18 26 8 40 8s26 10 26 28v34l-9-8-8 8-9-8-9 8-8-8z" fill="#f4f8ff" stroke="#0b1030" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="31" cy="36" rx="5" ry="7" fill="#0b1030">
+      <animate attributeName="ry" values="7;7;0.8;7;7" keyTimes="0;0.9;0.94;0.98;1" dur="4s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="49" cy="36" rx="5" ry="7" fill="#0b1030">
+      <animate attributeName="ry" values="7;7;0.8;7;7" keyTimes="0;0.9;0.94;0.98;1" dur="4s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="25" cy="47" rx="4" ry="2.6" fill="#ff9fb0" opacity="0.7"/>
+    <ellipse cx="55" cy="47" rx="4" ry="2.6" fill="#ff9fb0" opacity="0.7"/>
+    <path d="M18 24C22 8 44 0 58 10c6 4 8 10 8 16-6-6-12-8-18-6z" fill="#ef3b55" stroke="#0b1030" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="10" y="20" width="44" height="11" rx="5.5" fill="#fff" stroke="#0b1030" stroke-width="4"/>
+    <circle cx="67" cy="27" r="6" fill="#fff" stroke="#0b1030" stroke-width="4"/>
+  </g>
+</svg>

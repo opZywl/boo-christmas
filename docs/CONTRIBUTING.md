@@ -1,0 +1,47 @@
+# Contributing
+
+[← README](../README.md) · [Português](pt-BR/CONTRIBUTING.md)
+
+Bug reports, ideas and pull requests are welcome.
+
+## Before opening a pull request
+
+1. Fork the repository and branch from `main`.
+2. Set up the dev tools as in [WORKSPACE.md](WORKSPACE.md), then run `npm test` and `npm run test:e2e`.
+3. Open the pull request against `main`. CI runs the same checks on it.
+
+## Ground rules
+
+- The game runs unbundled: plain ES modules, no build step and no runtime dependencies. Nothing the browser needs may
+  depend on a build.
+- No image or audio files. Geometry, textures and sound are generated in code; the font and three.js are the only
+  binaries.
+- `vendor/three` is three.js r187, unmodified.
+- Paths in `index.html` stay relative, because the site lives under `/boo-christmas/`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) (`feat: ...`, `fix: ...`).
+
+## CI
+
+Every push and pull request runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
+
+| Job | What it does |
+|---|---|
+| **Lint & checks** | ESLint, then `scripts/check.mjs`: every file the page and its modules load exists, with the same letter case as on disk (Windows forgives a wrong case, GitHub Pages answers 404); no root-relative paths; every element id the code looks up is in `index.html`; every link and image in the docs exists. |
+| **Build & smoke test** | `npm run build` and `npm run site`, then `scripts/smoke.mjs` plays both in headless Chromium: title, night 1 (autopilot, a Humbug, a wreath), results, night 2. It fails on any page error, `console.error`, failed request or blank canvas, and keeps the screenshots as a build artifact. |
+| **Deploy to GitHub Pages** | `main` only, after both jobs pass. |
+
+## Deploy
+
+The site is published by GitHub Pages with **GitHub Actions** as its source (Settings → Pages). On every push to `main`,
+once both jobs pass, the deploy job publishes the `_site/` folder that was just tested (`index.html`, `css`, `src`,
+`vendor`, `assets`, the link-preview image and `LICENSE`) to <https://opzywl.github.io/boo-christmas/>. Pull requests
+never deploy. To publish again without a commit, open **Actions → CI → Run workflow**.
+
+## Dependabot
+
+Once a month Dependabot opens grouped pull requests for the GitHub Actions and the dev tools. Merge them once CI passes.
+
+## License
+
+By contributing you agree that your changes are released under the
+[GNU General Public License v3.0 or later](../LICENSE).

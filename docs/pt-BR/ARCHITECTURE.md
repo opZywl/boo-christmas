@@ -1,0 +1,76 @@
+# Arquitetura
+
+[← README](../../README.pt-BR.md) · [English](../ARCHITECTURE.md)
+
+## Estrutura
+
+```
+index.html        página + marcação da interface
+css/style.css     interface
+src/main.js       renderizador, câmera, regras, pontuação, o fluxo de uma noite
+src/world.js      o planeta e tudo o que está em cima dele
+src/ghost.js      o Boo (shader do corpo, rosto, física do gorro)
+src/garland.js    o fio de luzinhas + detecção de laços
+src/humbugs.js    os Humbugs, e os bonecos de neve que jogam bolas de neve neles
+src/presents.js   presentes
+src/pickups.js    power-ups na neve: estrela cadente, guirlanda, bengala de doce
+src/wreath.js     o anel-guia da guirlanda e a força que prende o Boo a ele
+src/minimap.js    o globo: o planeta inteiro projetado num canvas 2D
+src/fx.js         partículas, ondas de choque, fogos de artifício
+src/sky.js        aurora, estrelas, lua, atmosfera, neve caindo
+src/audio.js      música sintetizada + efeitos sonoros
+src/ui.js         HUD / menus / indicadores na borda da tela
+src/input.js      teclado, ponteiro, toque, controle
+vendor/three      three.js r187 (sem modificações) + os dois addons de pós-processamento usados
+assets/fonts      a fonte Fredoka da interface
+scripts/          serve.mjs, build.mjs, site.mjs, check.mjs, smoke.mjs
+docs/             estes documentos, screenshots e a animação do README
+.github/          CI + deploy no GitHub Pages, Dependabot
+```
+
+## Como funciona
+
+- **Sem imagens nem áudio.** Geometria, texturas, shaders, música e efeitos sonoros são todos gerados em código. Os
+  únicos arquivos binários são a fonte da interface e o próprio three.js.
+- **O laço vive numa esfera.** O rastro é uma polilinha de vetores unitários. Um laço fecha quando um novo arco de
+  círculo máximo cruza um antigo (`arcIntersect` em `src/utils.js`), ou passa perto o bastante para encaixar. A região
+  fechada é achatada com uma projeção *gnomônica*, que transforma círculos máximos em retas, então um teste comum de
+  ponto-dentro-de-polígono em 2D continua exato, e é triangulada para o preenchimento com glitter.
+- **O minimapa não é uma segunda renderização.** Tudo nele é um ponto na esfera unitária, então o `src/minimap.js` só
+  projeta esses pontos ortograficamente num canvas 2D, no referencial do próprio Boo (direita da tela, cima da tela,
+  para fora do planeta). O Boo fica no centro, e um círculo máximo que passa por ele vira uma reta pelo centro: a
+  direção de qualquer ponto é a direção para onde ir, mesmo do outro lado, que você vê através do vidro.
+- **A guirlanda faz geometria esférica.** Um círculo de raio angular *a* numa esfera de raio R tem circunferência
+  2πR·sen *a*, então o anel que gasta um fio de comprimento L tem a = asen(L / 2πR) (o jogo deixa uma folga para as
+  oscilações). O `src/wreath.js` testa duas dúzias desses círculos passando pelo Boo e fica com o que tem mais coisa
+  apagada dentro.
+- **O tamanho do planeta não é constante.** Cada noite define o raio (30 unidades na primeira, 42 na sexta), então nada
+  guarda esse valor; distâncias são unidades do mundo e são divididas pelo raio quando se precisa de um ângulo. Um bioma
+  é um punhado de números em `src/config.js`: altura e agitação do ruído do terreno, o que é plantado, e uma paleta para
+  neve, gelo, névoa, luzes e aurora.
+- **Vento numa esfera precisa girar em volta de algo** (não dá para pentear uma bola cabeluda sem redemoinho), então a
+  nevasca sopra em círculos em volta de um eixo perpendicular ao ponto onde a noite começa: força total ali, sumindo
+  perto das pontas do eixo. A neve é carregada em volta do mesmo eixo no vertex shader.
+- **Os indicadores da borda conhecem o horizonte.** Algo do outro lado do planeta ainda projeta um ponto na tela,
+  atravessando o planeta, o que não faz sentido. Para esses, a seta aponta pela tangente que você seguiria.
+- **Música adaptativa.** O `src/audio.js` é um pequeno sequenciador WebAudio tocando uma canção de caixinha de música
+  original. Ela começa esparsa e em tom menor; conforme o espírito do planeta sobe, ganha baixo, arpejos, sinos de trenó
+  e andamento, e aos 50% modula para o maior paralelo no início de um compasso. Os sininhos que tocam quando algo acende
+  são quantizados para o tom em que a música está.
+- **É um fantasma.** Ele não tem colisão nenhuma. Quando algo sólido está na frente, você o vê *através* da coisa (uma
+  segunda passada da mesma malha com o teste de profundidade invertido). Ele não faz sombra, mas o gorro faz.
+- **Os Humbugs** são besouros listrados como bala de hortelã. Desculpa.
+- **A renderização** usa o pipeline de saída HDR embutido do three.js r187 (`outputBufferType` +
+  `renderer.setEffects`): a cena é renderizada num alvo half-float com multisample, o bloom só pega valores acima de 1.0
+  (então só brilha o que está realmente *aceso*), e depois vem o tone-mapping ACES.
+- **As poças de luz** na neve são discos aditivos desenhados logo depois do terreno, sem teste de profundidade, então
+  acompanham os morros sem z-fighting e todo o resto é desenhado por cima.
+- **O planeta é procedural e tem semente:** terreno com ruído Perlin numa esfera-cubo, vilas, bosques e lagos
+  posicionados por amostragem com rejeição.
+
+## Terceiros
+
+| | Licença | |
+|---|---|---|
+| [three.js](https://threejs.org) r187 | MIT | [`vendor/three/LICENSE`](../../vendor/three/LICENSE) |
+| Fonte [Fredoka](https://fonts.google.com/specimen/Fredoka) | SIL Open Font License 1.1 | [`assets/fonts/OFL.txt`](../../assets/fonts/OFL.txt) |

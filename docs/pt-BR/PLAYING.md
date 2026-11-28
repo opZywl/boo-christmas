@@ -1,0 +1,60 @@
+# Jogando Boo-christmas
+
+[← README](../../README.pt-BR.md) · [English](../PLAYING.md)
+
+Jogue em **[opzywl.github.io/boo-christmas](https://opzywl.github.io/boo-christmas/)**. Roda em qualquer navegador
+recente com WebGL 2, no computador ou no celular. Não tem nada para instalar.
+
+![Jogando](../assets/play.jpg)
+
+## O objetivo
+
+As luzes se apagaram num planeta do tamanho de um globo de neve, os Humbugs estão à solta e a meia-noite está chegando.
+Acenda o planeta inteiro antes da meia-noite para salvar o Natal: três minutos na primeira noite, um pouco mais conforme
+o planeta cresce. Depois, siga para uma noite mais difícil.
+
+O jogo está em inglês; os nomes da interface aparecem entre parênteses quando ajudam.
+
+## Controles
+
+| | Mouse e teclado | Tela de toque |
+|---|---|---|
+| **Flutuar** | O Boo vai na direção do mouse: quanto mais longe do meio da tela, mais rápido. `WASD`, as setas e controles também funcionam. | O analógico no canto inferior esquerdo, ou arraste em qualquer outro lugar para ir na direção do dedo. |
+| **BOO!** | `Espaço` ou clique | Toque, com qualquer polegar |
+| **Usar a guirlanda** | `E` ou o botão dela | O botão dela |
+| **Pausar** | `Esc` | O botão de pausa |
+| **Mudo** | `M` | O botão do alto-falante |
+| **Globo grande** | `G`, ou clique no globo | Toque no globo |
+| **Esconder o HUD** | `H` | |
+
+## As regras
+
+| | |
+|---|---|
+| **Laço** | Feche um laço com o fio de luzinhas e tudo o que estiver dentro acende. Laço maior, multiplicador maior. Laços seguidos e rápidos formam uma sequência (*jolly streak*). |
+| **BOO!** | Vira os Humbugs por perto de barriga para cima. Laceie um Humbug para embrulhá-lo de presente. |
+| **Bônus** | Lacear um Humbug ainda de pé é uma captura viva (*live catch*): ×2, e ele vira um presente dourado. Dois ou mais Humbugs no mesmo laço formam uma dupla, um trio ou um enxame. Sequência, captura viva, bando e círculo perfeito multiplicam o laço inteiro, e se acumulam. |
+| **Presentes** | Cada presente coletado deixa o fio mais comprido; um dourado vale o dobro. |
+| **Power-ups** | Um de cada vez, alguma coisa cai do céu. A **estrela cadente** deixa o fio enorme por dez segundos. A **guirlanda** fica com você até ser usada: ela desenha o maior círculo que o seu fio consegue fechar, em volta do máximo de coisas, e te prende a ele enquanto você contorna. Enquanto você carrega uma, o número no botão diz quanto o anel pegaria de onde você está, e ele pulsa quando vale a pena. A **bengala de doce** é uma onda de açúcar. |
+| **O globo** | A bola de Natal embaixo do medidor de espírito (*Christmas spirit*) é o planeta inteiro. Pontos claros ainda estão apagados, os dourados já acenderam, e o Boo fica sempre no meio: a direção de um ponto a partir do centro é para onde ir. Pontos mais fracos estão do outro lado do planeta. |
+| **Indicadores** | Marcadores na borda da tela apontam o que você não vê: um Humbug roendo (o anel mostra quanto tempo as luzes ainda aguentam), um power-up, um presente e as coisas apagadas mais próximas, agrupadas com um número quando estão na mesma direção. Os que sobram ganham um marcador próprio. |
+| **O gorro** | Um Humbug que esbarra em você derruba o seu gorro. Sem gorro, sem luzes, e se você demorar, o Humbug coloca o gorro e foge. |
+| **Noite após noite** | Cada estrela conquistada continua valendo: você mantém parte do fio que ganhou e voa um pouco mais rápido na noite seguinte. O planeta cresce a cada noite (nas seis primeiras) e é sempre um lugar novo. |
+| **Biomas** | Depois de Pine Hollow vêm Frozen Lakes, Icicle Peaks, Sugarplum Fields e the Long Dark, numa ordem que depende da semente (*seed*) do planeta. |
+| **Clima** | As rajadas da **nevasca** (*Blizzard*) te empurram. **Céu limpo** (*Clear skies*) solta power-ups com mais frequência. Na **neve forte** (*Heavy snow*) os Humbugs andam devagar. Na **névoa congelante** (*Freezing fog*) não dá para ver longe, então confie no globo. |
+
+![Quatro dos biomas](../assets/biomes.jpg)
+
+## Compartilhando um planeta
+
+Todo planeta nasce de uma semente, que aparece no rodapé da tela inicial. O botão **Copy result** no fim da noite copia a
+sua pontuação com um link para o mesmo planeta, e você também pode colocar parâmetros no endereço:
+
+| Parâmetro | |
+|---|---|
+| `?seed=holly-42` | escolhe o planeta (mesma semente, mesmo planeta) |
+| `?night=3` | começa numa noite mais difícil: planeta maior, outro bioma, outro clima |
+| `?autopilot` | o Boo joga sozinho (mal), bom para ver as coisas acontecendo |
+| `?manual` | não inicia o loop de quadros; o jogo é conduzido pelo console, veja o [WORKSPACE.md](WORKSPACE.md#a-api-do-console) |
+
+![O Natal está salvo](../assets/finale.jpg)
