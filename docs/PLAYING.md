@@ -5,13 +5,15 @@
 Play at **[opzywl.github.io/boo-christmas](https://opzywl.github.io/boo-christmas/)**. It runs in any recent browser with
 WebGL 2, on a computer or a phone. There is nothing to install.
 
-![Playing](assets/play.jpg)
+![Title screen](assets/title.jpg)
 
 ## The goal
 
 The lights have gone out on a snow-globe-sized planet, the Humbugs are loose and midnight is coming. Light the whole
 planet before midnight to save Christmas: three minutes on night one, a little longer as the planet grows. Then move on
 to a harder night.
+
+![Playing](assets/play.jpg)
 
 ## Controls
 

@@ -5,13 +5,15 @@
 Jogue em **[opzywl.github.io/boo-christmas](https://opzywl.github.io/boo-christmas/)**. Roda em qualquer navegador
 recente com WebGL 2, no computador ou no celular. Não tem nada para instalar.
 
-![Jogando](../assets/play.jpg)
+![Tela inicial](../assets/title-pt-BR.jpg)
 
 ## O objetivo
 
 As luzes se apagaram num planeta do tamanho de um globo de neve, os Humbugs estão à solta e a meia-noite está chegando.
 Acenda o planeta inteiro antes da meia-noite para salvar o Natal: três minutos na primeira noite, um pouco mais conforme
 o planeta cresce. Depois, siga para uma noite mais difícil.
+
+![Jogando](../assets/play-pt-BR.jpg)
 
 O jogo fala português e inglês. Na primeira visita ele segue o idioma do navegador; depois lembra o que você escolher
 nos botões **EN / PT** da tela inicial ou do menu de pausa.
@@ -45,7 +47,7 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 | **Biomas** | Depois do Vale dos Pinheiros vêm os Lagos Congelados, os Picos de Gelo, os Campos de Confeito e a Longa Escuridão, numa ordem que depende da semente do planeta. |
 | **Clima** | As rajadas da **nevasca** te empurram. O **céu limpo** solta power-ups com mais frequência. Na **neve forte** os Humbugs andam devagar. Na **névoa congelante** não dá para ver longe, então confie no globo. |
 
-![Quatro dos biomas](../assets/biomes.jpg)
+![Quatro dos biomas](../assets/biomes-pt-BR.jpg)
 
 ## Compartilhando um planeta
 
@@ -60,4 +62,4 @@ sua pontuação com um link para o mesmo planeta, e você também pode colocar p
 | `?autopilot` | o Boo joga sozinho (mal), bom para ver as coisas acontecendo |
 | `?manual` | não inicia o loop de quadros; o jogo é conduzido pelo console, veja o [WORKSPACE.md](WORKSPACE.md#a-api-do-console) |
 
-![O Natal está salvo](../assets/finale.jpg)
+![O Natal está salvo](../assets/finale-pt-BR.jpg)
