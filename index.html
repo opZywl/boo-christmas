@@ -145,10 +145,13 @@
           <p data-i18n-html="title.howBoo"><b>Boo!</b> — <kbd>Space</kbd> or click flips the Humbugs. Then loop them to gift-wrap them.</p>
         </li>
       </ul>
-      <p class="credits"><span class="credits-by"><span data-i18n="title.madeBy">made by</span> <a href="https://github.com/opZywl" target="_blank" rel="noopener">Lucas Lima (opZywl)</a></span><span class="credits-tech"> · three.js r<span id="three-rev"></span> · <span data-i18n="title.noAssets">no image or audio files, it's all code</span> · <span data-i18n="title.seed">planet seed</span> <code id="seed-label">…</code></span></p>
-      <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="lang.aria">
-        <button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="pt-BR" aria-pressed="false">PT</button>
+      <div class="title-tools">
+        <button id="btn-online" class="online-pill" type="button" aria-label="Players online (Tab)" data-i18n-aria="online.open"><i class="dot"></i><b id="online-count">0</b><span data-i18n="online.word">online</span><em id="online-me">Play online</em><kbd>Tab</kbd></button>
+        <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="lang.aria">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="pt-BR" aria-pressed="false">PT</button>
+        </div>
       </div>
+      <p class="credits"><span class="credits-by"><span data-i18n="title.madeBy">made by</span> <a href="https://github.com/opZywl" target="_blank" rel="noopener">Lucas Lima (opZywl)</a></span><span class="credits-tech"> · three.js r<span id="three-rev"></span> · <span data-i18n="title.noAssets">no image or audio files, it's all code</span> · <span data-i18n="title.seed">planet seed</span> <code id="seed-label">…</code></span></p>
     </div>
   </section>
 
@@ -161,6 +164,7 @@
       <div class="row">
         <button id="btn-resume" class="btn" data-i18n="pause.resume">Back to haunting</button>
         <button id="btn-restart" class="btn alt" data-i18n="pause.restart">Restart night</button>
+        <button id="btn-players" class="btn alt" type="button" data-i18n="online.pauseBtn">Players online</button>
       </div>
       <p class="keys" data-i18n-html="pause.keys"><kbd>Esc</kbd> pause · <kbd>E</kbd> use wreath · <kbd>M</kbd> mute · <kbd>G</kbd> big globe · <kbd>H</kbd> hide HUD</p>
       <div class="lang-switch small" role="group" aria-label="Language" data-i18n-aria="lang.aria">
@@ -191,11 +195,36 @@
       </dl>
       <p class="keep" id="res-keep"></p>
       <p class="best" id="res-best"></p>
+      <p class="online-note" id="res-online"></p>
       <div class="row">
         <button id="btn-next" class="btn">Next night →</button>
         <button id="btn-retry" class="btn alt" data-i18n="res.retry">Haunt it again</button>
         <button id="btn-share" class="btn alt" data-i18n="res.share">Copy result</button>
       </div>
+    </div>
+  </section>
+
+  <section id="players" class="screen dim hidden" aria-labelledby="players-title" data-keep-tab>
+    <div class="card snowcap wide players-card">
+      <button id="btn-players-close" class="players-close" type="button" aria-label="Close" data-i18n-aria="online.close">×</button>
+      <h2 id="players-title" data-i18n="online.title">Players</h2>
+      <form id="players-form" class="players-form" autocomplete="off" novalidate>
+        <label><span data-i18n="online.nick">Nickname</span><input id="players-nick" maxlength="20" spellcheck="false" autocomplete="nickname"></label>
+        <label><span data-i18n="online.github">GitHub (optional)</span><input id="players-github" maxlength="40" spellcheck="false" autocapitalize="off" placeholder="opZywl"></label>
+        <button id="btn-players-join" class="btn" type="submit" data-i18n="online.save">Join</button>
+      </form>
+      <p id="players-msg" class="players-msg" aria-live="polite"></p>
+      <p class="players-privacy" data-i18n="online.privacy">Your nick, GitHub and country are shown to other players.</p>
+      <div class="players-tabs" role="tablist">
+        <button id="tab-online" class="on" type="button" role="tab" aria-selected="true"><span data-i18n="online.tabOnline">Online now</span> <b id="players-online-n">0</b></button>
+        <button id="tab-ranking" type="button" role="tab" aria-selected="false" data-i18n="online.tabRanking">Ranking</button>
+      </div>
+      <ol id="players-list" class="players-list"></ol>
+      <ol id="players-ranking" class="players-list hidden"></ol>
+      <figure class="players-map">
+        <canvas id="players-map"></canvas>
+        <figcaption data-i18n="online.map">Where people are playing</figcaption>
+      </figure>
     </div>
   </section>
 

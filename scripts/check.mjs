@@ -96,7 +96,7 @@ const usedKeys = new Map();
 const useKey = (key, from) => { if (!usedKeys.has(key)) usedKeys.set(key, from); };
 for (const [, key] of html.matchAll(/\sdata-i18n(?:-html|-aria|-title)?="([^"]+)"/g)) useKey(key, 'index.html');
 const keyPrefixes = [...new Set(Object.keys(base).map((key) => key.split('.')[0]))].join('|');
-const keyRe = new RegExp(`'((?:${keyPrefixes})\\.\\w+)'(?!\\s*\\+)`, 'g');
+const keyRe = new RegExp(`'((?:${keyPrefixes})(?:\\.\\w+)+)'(?!\\s*\\+)`, 'g');
 for (const file of appModules) {
   if (rel(file) === 'src/strings.js') continue;
   for (const [, key] of readFileSync(file, 'utf8').matchAll(keyRe)) useKey(key, rel(file));

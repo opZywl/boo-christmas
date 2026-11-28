@@ -23,6 +23,9 @@ src/ui.js         HUD / menus / screen-edge pointers
 src/input.js      keyboard, pointer, touch, gamepad
 src/strings.js    every text the player sees, in English and Brazilian Portuguese
 src/i18n.js       the language: t(), number formats, the EN / PT buttons
+src/online.js     talks to the online API: presence, ranking, scores
+src/players.js    the players panel (Tab): who is online, the ranking, the world map
+src/worldmap.js   a dotted world map drawn from a land mask made from Natural Earth
 vendor/three      three.js r187 (unmodified) + the two post-processing addons used
 assets/fonts      the Fredoka UI font
 scripts/          serve.mjs, build.mjs, site.mjs, check.mjs, smoke.mjs
@@ -73,6 +76,13 @@ docs/             these documents, screenshots and the README animation
   `index.html` picks the language before anything loads (the address, the saved choice, then the browser), so the
   loading screen is already in the right one. Numbers and the clock follow the language too: `6,825` and a 12-hour
   clock (9:00 PM) in English, `6.825` and a 24-hour clock (21:00) in Portuguese.
+- **Online, without a game server.** The game is still a static site. The online part is a small API in the author's
+  portfolio (`lucas-lima.xyz/api/v1/boo`, Next.js on Vercel) backed by Supabase. Each player gets a random id kept in
+  the browser; every 15 seconds, and only while the tab is visible, the game reports its nick, night and score and gets
+  back who else is online. The secret key stays on the server, which only accepts writes from the game's address,
+  limits requests per IP, checks GitHub users against the GitHub API and rounds locations to half a degree. A score is
+  only ranked if the server saw that night running for at least 25 seconds. If the API cannot be reached, the game
+  plays offline as before.
 - **The planet is procedural and seeded:** terrain from Perlin noise on a cube-sphere, villages, groves and ponds placed
   by rejection sampling.
 
@@ -82,3 +92,4 @@ docs/             these documents, screenshots and the README animation
 |---|---|---|
 | [three.js](https://threejs.org) r187 | MIT | [`vendor/three/LICENSE`](../vendor/three/LICENSE) |
 | [Fredoka](https://fonts.google.com/specimen/Fredoka) typeface | SIL Open Font License 1.1 | [`assets/fonts/OFL.txt`](../assets/fonts/OFL.txt) |
+| [Natural Earth](https://www.naturalearthdata.com) 1:110m land | Public domain | the land mask in `src/worldmap.js` |

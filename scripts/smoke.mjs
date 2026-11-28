@@ -7,6 +7,21 @@ import { STRINGS } from '../src/strings.js';
 
 const EN = STRINGS.en;
 const PT = STRINGS['pt-BR'];
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const BOARD = {
+  online: [
+    { tag: 'aaaaaaaaaa', nick: 'Noelle', github: 'octocat', avatar: 'https://avatars.githubusercontent.com/u/583231?v=4', country: 'BR', lat: -23.5, lng: -46.5, lang: 'pt-BR', state: 'play', night: 3, score: 12500, spirit: 40, best: 20000 },
+    { tag: 'bbbbbbbbbb', nick: 'Frosty', github: null, avatar: null, country: 'US', lat: 40.5, lng: -74, lang: 'en', state: 'title', night: 1, score: 0, spirit: 0, best: 0 },
+  ],
+  leaderboard: [
+    { tag: 'aaaaaaaaaa', nick: 'Noelle', github: 'octocat', avatar: 'https://avatars.githubusercontent.com/u/583231?v=4', country: 'BR', score: 20000, night: 4, won: 3, wrapped: 12, online: true },
+    { tag: 'cccccccccc', nick: 'Ginger', github: null, avatar: null, country: 'PT', score: 15000, night: 3, won: 2, wrapped: 8, online: false },
+  ],
+  map: [
+    { lat: -23.5, lng: -46.5, players: 3 },
+    { lat: 51.5, lng: 0, players: 1 },
+  ],
+};
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = join(root, 'test-results');
@@ -16,6 +31,14 @@ if (!targets.length) targets.push('.');
 
 const isUrl = (target) => /^https?:\/\//i.test(target);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+async function until(check, ms, message) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (check()) return;
+    await sleep(100);
+  }
+  throw new Error(message());
+}
 
 async function answers(url) {
   try {
@@ -88,6 +111,28 @@ async function smoke(browser, target) {
     expect(got.html === want && got.saved === want, `${when}: expected language ${want}, got ${JSON.stringify(got)}`);
   };
   const plain = (html) => html.replace(/<[^>]+>/g, '');
+  const api = { board: 0, presence: [], score: [] };
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+  const json = (route, data) => route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(data) });
+  await page.route('https://lucas-lima.xyz/api/v1/boo/**', (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const path = new URL(req.url()).pathname;
+    if (path.endsWith('/board')) {
+      api.board++;
+      return json(route, BOARD);
+    }
+    if (path.endsWith('/presence')) {
+      api.presence.push(req.postDataJSON());
+      return json(route, { online: BOARD.online });
+    }
+    if (path.endsWith('/score')) {
+      api.score.push(req.postDataJSON());
+      return json(route, { status: 'ok' });
+    }
+    return route.fulfill({ status: 404, headers: cors, body: '{}' });
+  });
+  await page.route('https://avatars.githubusercontent.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
 
   try {
     await page.goto(`${base}?manual&seed=ci-smoke&lang=en`, { waitUntil: 'load', timeout: 60000 });
@@ -101,6 +146,31 @@ async function smoke(browser, target) {
     await expectText('#btn-start', EN['title.start'], 'title in English');
     await shot('1-title');
 
+    await page.waitForFunction(() => document.getElementById('online-count').textContent === '2', null, { timeout: 10000 });
+    await page.keyboard.press('Tab');
+    await page.waitForSelector('#players:not(.hidden)', { timeout: 5000 });
+    expect((await page.locator('#players-list li').count()) === 2, 'players: the online list should show the 2 players from the board');
+    await page.fill('#players-nick', 'Smoke Test');
+    await page.fill('#players-github', 'opZywl');
+    await page.click('#btn-players-join');
+    await page.waitForFunction((want) => document.getElementById('players-msg').textContent === want, EN['online.saved'], { timeout: 5000 });
+    const joinedAs = api.presence.at(-1) || {};
+    expect(joinedAs.nick === 'Smoke Test' && joinedAs.github === 'opZywl' && joinedAs.state === 'title', `players: join sent ${JSON.stringify(joinedAs)}`);
+    await page.click('#tab-ranking');
+    expect((await page.locator('#players-ranking li').count()) === BOARD.leaderboard.length, 'players: the ranking should list the leaderboard');
+    const mapInk = await page.evaluate(() => {
+      const c = document.getElementById('players-map');
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+      return n;
+    });
+    expect(mapInk > 500, `players: the world map looks empty (${mapInk} pixels)`);
+    await shot('1a-players');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#players', { state: 'hidden', timeout: 5000 });
+    await expectText('#online-me', 'Smoke Test', 'title after joining');
+
     await page.click('#title [data-lang="pt-BR"]');
     await expectLang('pt-BR', 'after choosing PT on the title screen');
     await expectText('#btn-start', PT['title.start'], 'title in Portuguese');
@@ -113,6 +183,7 @@ async function smoke(browser, target) {
     let now = await game();
     expect(now.state === 'play' && now.night === 1, `after Start: expected night 1 in play, got ${JSON.stringify(now)}`);
     await expectText('#banner h3', PT['night.title'].replace('{n}', '1'), 'night 1 in Portuguese');
+    await until(() => api.presence.some((p) => p.state === 'play' && p.night === 1 && p.lang === 'pt-BR'), 5000, () => `online: no heartbeat for night 1 in play (${JSON.stringify(api.presence.map((p) => p.state))})`);
 
     await page.evaluate(() => {
       window.boo.autopilot(true);
@@ -132,6 +203,8 @@ async function smoke(browser, target) {
     expect(now.state === 'results', `after lighting everything: expected the results card, got ${JSON.stringify(now)}`);
     await page.waitForSelector('#results:not(.hidden)', { timeout: 10000 });
     await expectText('#btn-next', PT['res.next'].replace('{n}', '2'), 'results in Portuguese');
+    await expectText('#res-online', PT['online.unranked'], 'results: a run driven from the console is practice');
+    expect(api.score.length === 0, `online: a practice run sent a score (${JSON.stringify(api.score)})`);
     await expectText('#res-title', PT['res.title3'], 'results in Portuguese');
     await shot('3-results');
 

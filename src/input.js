@@ -32,6 +32,7 @@ export class Input {
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, [data-keep-tab]')) return;
       this.events.any = true;
       if (MOVE_KEYS[e.code]) { this.keys.add(e.code); this.mode = 'keys'; e.preventDefault(); return; }
       if (e.code === 'Space' || e.code === 'Enter') { this.events.boo = true; e.preventDefault(); }

@@ -19,6 +19,8 @@ import { UI } from './ui.js';
 import { Minimap } from './minimap.js';
 import { Input } from './input.js';
 import { list, num, onLang, setLang, t, times } from './i18n.js';
+import { Online } from './online.js';
+import { Players } from './players.js';
 import {
   clamp, lerp, TAU, RNG, anyTangent, gnomonic, pointInPoly, polyArea, easeInOutCubic,
   tangentToward, projectTangent, offsetOnSphere, quatFromUpYaw,
@@ -260,6 +262,14 @@ class Game {
       lang: (next) => setLang(next),
     });
     onLang(() => this._relabel());
+    this.online = new Online(() => this._onlineSnapshot());
+    this.online.ranked = !(q.has('manual') || q.has('autopilot') || q.has('night'));
+    this.players = new Players(this.online, {
+      opening: () => { if (this.state === 'play' && !this.paused) this.togglePause(true); },
+      closed: () => {},
+      joined: () => this.online.changed(),
+    });
+    this.online.start();
     this.ui.setSeed(this._seedLabel());
     this.ui.setMuted(this.audio.muted);
 
@@ -367,6 +377,12 @@ class Game {
     return t('pause.info', { n: this.night, biome: t('biome.' + P.biomeKey), weather: t('weather.' + P.weatherKey), progress: this._progText() });
   }
 
+  _onlineSnapshot() {
+    const state = this.state === 'title' ? 'title' : this.state === 'results' ? 'results' : this.paused ? 'paused' : 'play';
+    const spirit = this.world ? this.world.spirit : 0;
+    return { state, night: this.night, score: Math.max(0, Math.round(this.score)), spirit: Math.min(100, Math.max(0, Math.round(spirit * 100))) };
+  }
+
   _relabel() {
     this.ui.relabel();
     this.ui.setSeed(this._seedLabel());
@@ -454,6 +470,7 @@ class Game {
     this.paused = false;
     this.input.enabled = true;
     this.input.take('boo');
+    this.online?.changed();
 
     this.setCam('play', 2.3);
     this.ui.showTitle(false);
@@ -488,6 +505,7 @@ class Game {
     this.paused = force === undefined ? !this.paused : force;
     this.ui.showPause(this.paused);
     this.last = performance.now();
+    this.online?.changed();
   }
 
   toggleMute() {
@@ -592,6 +610,14 @@ class Game {
       loops: this.stats.loops, biggest: this.stats.biggest, wrapped: this.stats.wrapped, live: this.stats.live,
       timeLeft: this.timeLeft, score: this.score, best: this.best, isBest, keep,
     });
+    const notes = { ok: ['online.sent', true], unranked: ['online.unranked', false], not_joined: ['online.notJoined', false] };
+    const shown = (status) => { const [key, good] = notes[status] || ['online.rejected', false]; this.ui.setOnlineNote(t(key), good); };
+    this.ui.setOnlineNote('', true);
+    if (!this.online.joined) shown('not_joined');
+    else if (!this.online.ranked) shown('unranked');
+    this.online
+      .submit({ score: Math.max(0, Math.round(this.score)), night: this.night, stars, spirit: Math.round(spirit * 100), wrapped: this.stats.wrapped, loops: this.stats.loops, seed: this.seed })
+      .then((status) => { if (this.state === 'results') shown(status); });
   }
 
   share(btn) {
@@ -1353,7 +1379,15 @@ class Game {
     if (inp.take('any')) this.audio.start();
     if (inp.take('mute')) this.toggleMute();
     if (inp.take('photo')) document.body.classList.toggle('photo');
-    if (inp.take('pause')) this.togglePause();
+    if (inp.take('pause')) {
+      if (this.players.isOpen) this.players.close();
+      else this.togglePause();
+    }
+    if (this.players.isOpen) {
+      inp.take('boo');
+      inp.take('wreath');
+      inp.take('globe');
+    }
     if (inp.take('globe') && this.state === 'play' && !this.paused) { this.minimap.toggle(); this.audio.ui('click'); }
 
     if (this.paused) {
@@ -1532,6 +1566,14 @@ if (game) {
     night(n) { game.state = 'title'; game.startNight(n); },
     seed: game.seed,
   };
+  for (const [key, value] of Object.entries(window.boo)) {
+    if (typeof value === 'function') {
+      window.boo[key] = (...args) => {
+        game.online.ranked = false;
+        return value.apply(window.boo, args);
+      };
+    }
+  }
   console.log(
     '%c  .-.\n (o o)   BOO-CHRISTMAS  by Lucas Lima (opZywl) · github.com/opZywl\n | O \\   looking for bugs? they\'re called Humbugs here.\n  \\   \\  try: boo.light(0.5)  boo.bug()  boo.pickup(\'wreath\')  boo.night(3)\n   `~~~\'',
     'color:#bfe3ff;font-family:monospace;line-height:1.25'

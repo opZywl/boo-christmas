@@ -23,6 +23,9 @@ src/ui.js         HUD / menus / indicadores na borda da tela
 src/input.js      teclado, ponteiro, toque, controle
 src/strings.js    todo texto que o jogador vê, em inglês e em português do Brasil
 src/i18n.js       o idioma: t(), formato dos números, os botões EN / PT
+src/online.js     conversa com a API online: presença, ranking, pontuação
+src/players.js    o painel de jogadores (Tab): quem está online, o ranking, o mapa-múndi
+src/worldmap.js   um mapa-múndi pontilhado desenhado a partir de uma máscara de terra do Natural Earth
 vendor/three      three.js r187 (sem modificações) + os dois addons de pós-processamento usados
 assets/fonts      a fonte Fredoka da interface
 scripts/          serve.mjs, build.mjs, site.mjs, check.mjs, smoke.mjs
@@ -72,6 +75,13 @@ docs/             estes documentos, screenshots e a animação do README
   `index.html` escolhe o idioma antes de tudo carregar (o endereço, a escolha salva e por último o navegador), então a
   tela de carregamento já aparece no idioma certo. Os números e o relógio também seguem o idioma: `6,825` e relógio
   de 12 horas (9:00 PM) em inglês, `6.825` e relógio de 24 horas (21:00) em português.
+- **Online, sem servidor de jogo.** O jogo continua sendo um site estático. A parte online é uma API pequena no
+  portfólio do autor (`lucas-lima.xyz/api/v1/boo`, Next.js na Vercel) com o Supabase por trás. Cada jogador ganha um id
+  aleatório guardado no navegador; a cada 15 segundos, e só com a aba visível, o jogo informa nick, noite e pontuação e
+  recebe quem mais está online. A chave secreta fica no servidor, que só aceita escrita vinda do endereço do jogo, limita
+  requisições por IP, confere o usuário na API do GitHub e arredonda a localização em meio grau. Uma pontuação só entra
+  no ranking se o servidor viu a noite rodando por pelo menos 25 segundos. Se a API não responder, o jogo roda offline
+  como antes.
 - **O planeta é procedural e tem semente:** terreno com ruído Perlin numa esfera-cubo, vilas, bosques e lagos
   posicionados por amostragem com rejeição.
 
@@ -81,3 +91,4 @@ docs/             estes documentos, screenshots e a animação do README
 |---|---|---|
 | [three.js](https://threejs.org) r187 | MIT | [`vendor/three/LICENSE`](../../vendor/three/LICENSE) |
 | Fonte [Fredoka](https://fonts.google.com/specimen/Fredoka) | SIL Open Font License 1.1 | [`assets/fonts/OFL.txt`](../../assets/fonts/OFL.txt) |
+| [Natural Earth](https://www.naturalearthdata.com) 1:110m (terra) | Domínio público | a máscara de terra em `src/worldmap.js` |

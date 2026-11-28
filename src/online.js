@@ -1,0 +1,184 @@
+import { getLang } from './i18n.js';
+
+export const API = 'https://lucas-lima.xyz/api/v1/boo';
+export const NICK_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} ._-]*[\p{L}\p{N}]$/u;
+export const GITHUB_PATTERN = /^[A-Za-z0-9](?:-?[A-Za-z0-9])*$/;
+const KEYS = { id: 'boomas.player', nick: 'boomas.nick', github: 'boomas.github' };
+const BEAT_MS = 15000;
+const BOARD_MS = 30000;
+const RETRY_MS = 60000;
+
+const read = (key) => {
+  try {
+    return localStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+};
+
+const write = (key, value) => {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+
+export class Online {
+  constructor(snapshot) {
+    this.snapshot = snapshot;
+    this.id = read(KEYS.id);
+    if (!this.id) {
+      this.id = newId();
+      write(KEYS.id, this.id);
+    }
+    this.nick = read(KEYS.nick);
+    this.github = read(KEYS.github);
+    this.tag = '';
+    this.ranked = true;
+    this.available = true;
+    this.players = [];
+    this.leaderboard = [];
+    this.spots = [];
+    this.lastState = '';
+    this.listeners = new Set();
+    this.timer = 0;
+    this.boardTimer = 0;
+    this._tag();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) this.beat();
+    });
+  }
+
+  get joined() {
+    return !!this.nick;
+  }
+
+  on(fn) {
+    this.listeners.add(fn);
+  }
+
+  _emit() {
+    for (const fn of this.listeners) fn(this);
+  }
+
+  async _tag() {
+    try {
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(this.id));
+      this.tag = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+      this._emit();
+    } catch {
+      this.tag = '';
+    }
+  }
+
+  start() {
+    this.fetchBoard();
+    if (this.joined) this.beat();
+    clearInterval(this.timer);
+    this.timer = setInterval(() => (this.joined ? this.beat() : null), BEAT_MS);
+    clearInterval(this.boardTimer);
+    this.boardTimer = setInterval(() => (this.joined ? null : this.fetchBoard()), BOARD_MS);
+  }
+
+  async _request(path, init) {
+    const res = await fetch(`${API}/${path}`, { ...init, mode: 'cors', credentials: 'omit' });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  _down() {
+    if (!this.available) return;
+    this.available = false;
+    this._emit();
+    setTimeout(() => {
+      this.available = true;
+      this.fetchBoard();
+    }, RETRY_MS);
+  }
+
+  async fetchBoard() {
+    if (!this.available || document.hidden) return;
+    try {
+      const res = await this._request('board', { method: 'GET' });
+      if (!res.ok) return this._down();
+      this.players = Array.isArray(res.data.online) ? res.data.online : [];
+      this.leaderboard = Array.isArray(res.data.leaderboard) ? res.data.leaderboard : [];
+      this.spots = Array.isArray(res.data.map) ? res.data.map : [];
+      this._emit();
+    } catch {
+      this._down();
+    }
+  }
+
+  async beat(force = false) {
+    if (!this.joined || !this.available || (document.hidden && !force)) return { ok: false, error: 'skipped' };
+    const now = this.snapshot();
+    this.lastState = now.state;
+    try {
+      const res = await this._request('presence', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: this.id, nick: this.nick, github: this.github || null, lang: getLang(), ...now }),
+      });
+      if (res.status === 422) return { ok: false, error: res.data.error || 'invalid' };
+      if (!res.ok) {
+        if (res.status >= 500) this._down();
+        return { ok: false, error: res.data.error || 'network' };
+      }
+      this.players = Array.isArray(res.data.online) ? res.data.online : this.players;
+      this._emit();
+      return { ok: true };
+    } catch {
+      this._down();
+      return { ok: false, error: 'network' };
+    }
+  }
+
+  changed() {
+    if (this.joined && this.snapshot().state !== this.lastState) this.beat();
+  }
+
+  async setProfile(nick, github) {
+    const cleanNick = nick.trim().replace(/\s+/g, ' ');
+    const cleanGithub = github.trim().replace(/^@/, '');
+    if (cleanNick.length < 2 || cleanNick.length > 20 || !NICK_PATTERN.test(cleanNick)) return { ok: false, error: 'nick' };
+    if (cleanGithub && (cleanGithub.length > 39 || !GITHUB_PATTERN.test(cleanGithub))) return { ok: false, error: 'github_not_found' };
+    const before = { nick: this.nick, github: this.github };
+    this.nick = cleanNick;
+    this.github = cleanGithub;
+    this.available = true;
+    const res = await this.beat(true);
+    if (!res.ok) {
+      this.nick = before.nick;
+      this.github = before.github;
+      this._emit();
+      return res;
+    }
+    write(KEYS.nick, cleanNick);
+    write(KEYS.github, cleanGithub);
+    this.fetchBoard();
+    return res;
+  }
+
+  async submit(result) {
+    if (!this.joined) return 'not_joined';
+    if (!this.ranked) return 'unranked';
+    await this.beat(true);
+    try {
+      const res = await this._request('score', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: this.id, ...result }),
+      });
+      if (res.ok) this.fetchBoard();
+      return res.data.status || (res.ok ? 'ok' : 'error');
+    } catch {
+      return 'error';
+    }
+  }
+}

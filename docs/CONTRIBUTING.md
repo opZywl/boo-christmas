@@ -29,7 +29,7 @@ Every push and pull request runs [`.github/workflows/ci.yml`](../.github/workflo
 | Job | What it does |
 |---|---|
 | **Lint & checks** | ESLint, then `scripts/check.mjs`: every file the page and its modules load exists, with the same letter case as on disk (Windows forgives a wrong case, GitHub Pages answers 404); no root-relative paths; every element id the code looks up is in `index.html`; English and Portuguese have the same texts and placeholders, and every text key the page and the code use exists; every link and image in the docs exists. |
-| **Build & smoke test** | `npm run site` builds the esbuild bundle into `_site/`, then `scripts/smoke.mjs` plays it and the unbundled source in headless Chromium: title in English, switch to Portuguese, night 1 (autopilot, a Humbug, a wreath), results, night 2, switch back to English in the pause menu. It fails on any page error, `console.error`, failed request or blank canvas, and keeps the screenshots as a build artifact. |
+| **Build & smoke test** | `npm run site` builds the esbuild bundle into `_site/`, then `scripts/smoke.mjs` plays it and the unbundled source in headless Chromium: title in English, switch to Portuguese, night 1 (autopilot, a Humbug, a wreath), results, night 2, switch back to English in the pause menu, plus the online panel against a mocked API (join, online list, ranking, map, heartbeats, practice runs left out of the ranking). It fails on any page error, `console.error`, failed request or blank canvas, and keeps the screenshots as a build artifact. |
 | **Deploy to GitHub Pages** | `main` only, after both jobs pass. |
 
 ## Deploy

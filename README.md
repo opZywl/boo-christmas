@@ -24,6 +24,7 @@ Click [here](docs/PLAYING.md) for the controls, the rules and every power-up.
 - **Progress that carries over:** every star you earn means a longer string and a faster ghost on the next night.
 - **Shareable planets:** add `?seed=anything` to the address and a friend gets the very same world.
 - **No image or audio files:** the world, its textures, the music and the sound effects are all made in code.
+- **Play online:** pick a nick (and your GitHub, if you like) and press `Tab` to see who is playing right now, the ranking and a map of where everyone is.
 - **English and Portuguese:** switch with the EN / PT buttons on the title screen or in the pause menu.
 - **Mouse, keyboard, gamepad or touch.**
 

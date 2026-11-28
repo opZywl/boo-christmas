@@ -29,6 +29,7 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 | **Mudo** | `M` | O botão do alto-falante |
 | **Globo grande** | `G`, ou clique no globo | Toque no globo |
 | **Esconder o HUD** | `H` | |
+| **Jogadores online** | `Tab` (`Esc` fecha) | O botão ● online, ou Jogadores online no menu de pausa |
 | **Idioma** | Os botões EN / PT na tela inicial ou no menu de pausa | Os mesmos botões |
 
 ## As regras
@@ -48,6 +49,21 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 | **Clima** | As rajadas da **nevasca** te empurram. O **céu limpo** solta power-ups com mais frequência. Na **neve forte** os Humbugs andam devagar. Na **névoa congelante** não dá para ver longe, então confie no globo. |
 
 ![Quatro dos biomas](../assets/biomes-pt-BR.jpg)
+
+## Jogando online
+
+Clique em **● online** na tela inicial, ou aperte `Tab` a qualquer momento, para abrir o painel de jogadores:
+
+- **Entre** com um nick e, se quiser, seu usuário do GitHub: seu avatar e um link para o seu perfil aparecem ao lado do
+  nick.
+- **Online agora** mostra todo mundo que está jogando neste momento, em que noite está e quantos pontos tem.
+- **Ranking** guarda a melhor pontuação de cada um, a noite mais longe que chegou e quantas noites venceu.
+- **O mapa** mostra de onde as pessoas estão jogando, com precisão de uns 50 km, e quem está online agora aparece em
+  dourado.
+
+A sua pontuação entra no ranking quando a noite termina. Uma partida que usa a API do console, ou os parâmetros
+`?autopilot`, `?manual` ou `?night`, conta como treino e não entra no ranking. Seu nick, seu GitHub e seu país ficam
+visíveis para os outros jogadores. Se o serviço online cair, o jogo continua igual, offline.
 
 ## Compartilhando um planeta
 

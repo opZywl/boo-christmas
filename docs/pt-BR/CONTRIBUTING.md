@@ -29,7 +29,7 @@ Todo push e pull request roda o [`.github/workflows/ci.yml`](../../.github/workf
 | Job | O que faz |
 |---|---|
 | **Lint & checks** | ESLint e depois o `scripts/check.mjs`: todo arquivo que a página e os módulos carregam existe, com as mesmas maiúsculas e minúsculas do disco (o Windows perdoa a diferença, o GitHub Pages responde 404); nenhum caminho começando com `/`; todo id de elemento que o código procura existe no `index.html`; inglês e português têm os mesmos textos e placeholders, e toda chave de texto usada pela página e pelo código existe; todo link e imagem dos docs existe. |
-| **Build & smoke test** | `npm run site` gera o bundle do esbuild em `_site/`, depois o `scripts/smoke.mjs` joga ele e o código sem bundle no Chromium headless: tela inicial em inglês, troca para português, noite 1 (piloto automático, um Humbug, uma guirlanda), resultado, noite 2 e volta para o inglês no menu de pausa. Falha com qualquer erro na página, `console.error`, request que falhou ou canvas vazio, e guarda os screenshots como artefato do build. |
+| **Build & smoke test** | `npm run site` gera o bundle do esbuild em `_site/`, depois o `scripts/smoke.mjs` joga ele e o código sem bundle no Chromium headless: tela inicial em inglês, troca para português, noite 1 (piloto automático, um Humbug, uma guirlanda), resultado, noite 2 e volta para o inglês no menu de pausa, além do painel online contra uma API simulada (entrar, lista de online, ranking, mapa, heartbeats e partida de treino fora do ranking). Falha com qualquer erro na página, `console.error`, request que falhou ou canvas vazio, e guarda os screenshots como artefato do build. |
 | **Deploy to GitHub Pages** | só na `main`, depois que os dois jobs passam. |
 
 ## Deploy

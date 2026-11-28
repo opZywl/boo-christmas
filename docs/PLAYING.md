@@ -26,6 +26,7 @@ to a harder night.
 | **Mute** | `M` | The speaker button |
 | **Big globe** | `G`, or click the globe | Tap the globe |
 | **Hide the HUD** | `H` | |
+| **Players online** | `Tab` (`Esc` closes it) | The ● online button, or Players online in the pause menu |
 | **Language** | The EN / PT buttons on the title screen or in the pause menu | The same buttons |
 
 The game speaks English and Brazilian Portuguese. On the first visit it follows the browser's language, then it
@@ -48,6 +49,20 @@ remembers the one you pick.
 | **Weather** | A **blizzard**'s gusts push you about. **Clear skies** drop power-ups more often. In **heavy snow** the Humbugs wade slowly. In **freezing fog** you can't see far, so trust the globe. |
 
 ![Four of the biomes](assets/biomes.jpg)
+
+## Playing online
+
+Click **● online** on the title screen, or press `Tab` anywhere, to open the players panel:
+
+- **Join** with a nickname and, if you like, your GitHub user: your avatar and a link to your profile show up next to
+  your nick.
+- **Online now** lists everyone playing at this moment, the night they are on and their score.
+- **Ranking** keeps everyone's best score, the furthest night they reached and how many nights they won.
+- **The map** shows where people are playing from, to about 50 km, with the players online right now in gold.
+
+Your score goes to the ranking when a night ends. A run that uses the console API, or the `?autopilot`, `?manual` or
+`?night` flags, counts as practice and is not ranked. Your nick, your GitHub and your country are visible to other
+players. If the online service is down, the game plays exactly the same, offline.
 
 ## Sharing a planet
 

@@ -265,6 +265,12 @@ export class UI {
     el.classList.add('lost');
   }
 
+  setOnlineNote(text, good) {
+    const el = $('res-online');
+    el.textContent = text;
+    el.classList.toggle('off', !good);
+  }
+
   setPauseInfo(text) {
     $('pause-info').textContent = text;
   }
