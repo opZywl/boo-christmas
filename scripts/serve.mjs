@@ -1,4 +1,4 @@
-// A tiny static file server for playing Boo-mas locally. No dependencies.
+// A tiny static file server for playing Boo-christmas locally. No dependencies.
 //
 //   npm start            → http://localhost:8000   (this computer only)
 //   npm run start:lan    → also reachable from other devices on your network, e.g. a phone on the
@@ -72,7 +72,7 @@ server.on('error', (err) => {
 });
 
 server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
-  console.log(`Boo-mas is at  http://localhost:${port}`);
+  console.log(`Boo-christmas is at  http://localhost:${port}`);
   if (lan) {
     const addrs = Object.values(networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address);
     for (const a of addrs) console.log(`on your network  http://${a}:${port}   (anything on this network can load the game folder while this runs)`);

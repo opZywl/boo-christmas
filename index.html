@@ -3,11 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Boo-mas — be the Christmas spirit. Literally.</title>
+<title>Boo-christmas — be the Christmas spirit. Literally.</title>
 <meta name="description" content="A tiny three.js game about a little ghost in a Santa hat, stringing fairy lights around a snow-globe planet before midnight. No image or audio assets — it's all code.">
+<meta name="author" content="Lucas Lima (opZywl)">
 <meta name="theme-color" content="#0b1030">
-<meta property="og:title" content="Boo-mas">
-<meta property="og:description" content="Be the Christmas spirit. Literally. A tiny three.js game about a ghost in a Santa hat.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://opzywl.github.io/boo-christmas/">
+<meta property="og:title" content="Boo-christmas">
+<meta property="og:description" content="Be the Christmas spirit. Literally. A tiny three.js game about a ghost in a Santa hat, by Lucas Lima (opZywl).">
+<meta property="og:image" content="https://opzywl.github.io/boo-christmas/docs/assets/title.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cpath d='M14 70V36C14 18 26 8 40 8s26 10 26 28v34l-9-8-8 8-9-8-9 8-8-8z' fill='%23f4f8ff' stroke='%230b1030' stroke-width='5' stroke-linejoin='round'/%3E%3Cellipse cx='31' cy='36' rx='5' ry='7' fill='%230b1030'/%3E%3Cellipse cx='49' cy='36' rx='5' ry='7' fill='%230b1030'/%3E%3Cpath d='M18 24C22 8 44 0 58 10c6 4 8 10 8 16-6-6-12-8-18-6z' fill='%23ef3b55' stroke='%230b1030' stroke-width='4' stroke-linejoin='round'/%3E%3Crect x='10' y='20' width='44' height='11' rx='5.5' fill='%23fff' stroke='%230b1030' stroke-width='4'/%3E%3Ccircle cx='67' cy='27' r='6' fill='%23fff' stroke='%230b1030' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
@@ -20,7 +25,7 @@
 </script>
 </head>
 <body>
-<canvas id="game" tabindex="0" aria-label="Boo-mas game"></canvas>
+<canvas id="game" tabindex="0" aria-label="Boo-christmas game"></canvas>
 
 <div id="ui">
 
@@ -115,8 +120,8 @@
   <!-- ───────────── title ───────────── -->
   <section id="title" class="screen title">
     <header class="title-top">
-    <h1 class="logo" aria-label="Boo-mas">
-      <span class="ch b" data-ch="B"><span class="f">B</span><svg class="logo-hat" viewBox="0 0 130 100" aria-hidden="true"><path d="M20 66C24 26 62 4 92 16c16 7 22 22 20 40-9-13-22-17-33-13 8 9 11 18 11 26z" fill="#ef3b55" stroke="#0b1030" stroke-width="7" stroke-linejoin="round"/><rect x="8" y="58" width="92" height="27" rx="13.5" fill="#fff" stroke="#0b1030" stroke-width="7"/><circle cx="113" cy="60" r="12" fill="#fff" stroke="#0b1030" stroke-width="7"/></svg></span><span class="ch eye"><i></i></span><span class="ch eye"><i></i></span><span class="ch dash"></span><span class="ch red" data-ch="M"><span class="f">M</span></span><span class="ch red" data-ch="A"><span class="f">A</span></span><span class="ch red" data-ch="S"><span class="f">S</span></span>
+    <h1 class="logo" aria-label="Boo-christmas">
+      <span class="ch b" data-ch="B"><span class="f">B</span><svg class="logo-hat" viewBox="0 0 130 100" aria-hidden="true"><path d="M20 66C24 26 62 4 92 16c16 7 22 22 20 40-9-13-22-17-33-13 8 9 11 18 11 26z" fill="#ef3b55" stroke="#0b1030" stroke-width="7" stroke-linejoin="round"/><rect x="8" y="58" width="92" height="27" rx="13.5" fill="#fff" stroke="#0b1030" stroke-width="7"/><circle cx="113" cy="60" r="12" fill="#fff" stroke="#0b1030" stroke-width="7"/></svg></span><span class="ch eye"><i></i></span><span class="ch eye"><i></i></span><span class="ch dash"></span><span class="ch red" data-ch="C"><span class="f">C</span></span><span class="ch red" data-ch="H"><span class="f">H</span></span><span class="ch red" data-ch="R"><span class="f">R</span></span><span class="ch red" data-ch="I"><span class="f">I</span></span><span class="ch red" data-ch="S"><span class="f">S</span></span><span class="ch red" data-ch="T"><span class="f">T</span></span><span class="ch red" data-ch="M"><span class="f">M</span></span><span class="ch red" data-ch="A"><span class="f">A</span></span><span class="ch red" data-ch="S"><span class="f">S</span></span>
     </h1>
     <p class="tagline">Be the Christmas spirit. <b>Literally.</b></p>
     </header>
@@ -137,7 +142,7 @@
           <p><b>Boo!</b> — <kbd>Space</kbd> or click flips the Humbugs. Then loop them to gift-wrap them.</p>
         </li>
       </ul>
-      <p class="credits">three.js r<span id="three-rev"></span> · no image or audio files, it's all code · planet seed <code id="seed-label">…</code></p>
+      <p class="credits"><span class="credits-by">made by <a href="https://github.com/opZywl" target="_blank" rel="noopener">Lucas Lima (opZywl)</a></span><span class="credits-tech"> · three.js r<span id="three-rev"></span> · no image or audio files, it's all code · planet seed <code id="seed-label">…</code></span></p>
     </div>
   </section>
 
@@ -152,6 +157,7 @@
         <button id="btn-restart" class="btn alt">Restart night</button>
       </div>
       <p class="keys"><kbd>Esc</kbd> pause · <kbd>E</kbd> use wreath · <kbd>M</kbd> mute · <kbd>G</kbd> big globe · <kbd>H</kbd> hide HUD</p>
+      <p class="by">Boo-christmas by <a href="https://github.com/opZywl" target="_blank" rel="noopener">Lucas Lima (opZywl)</a></p>
     </div>
   </section>
 
@@ -163,7 +169,7 @@
         <svg viewBox="0 0 48 48"><path d="M24 3l6.2 13.4 14.6 1.8-10.8 10 2.8 14.4L24 35.4 11.2 42.6 14 28.2 3.2 18.2l14.6-1.8z"/></svg>
         <svg viewBox="0 0 48 48"><path d="M24 3l6.2 13.4 14.6 1.8-10.8 10 2.8 14.4L24 35.4 11.2 42.6 14 28.2 3.2 18.2l14.6-1.8z"/></svg>
       </div>
-      <h2 id="res-title">Merry Boo-mas!</h2>
+      <h2 id="res-title">Merry Boo-christmas!</h2>
       <p class="sub" id="res-sub"></p>
       <dl class="stats">
         <div><dt>Christmas spirit</dt><dd id="st-spirit">0%</dd></div>
@@ -187,7 +193,7 @@
   <div id="fade" class="fade on"><span>waking the ghost…</span></div>
 </div>
 
-<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 20px system-ui">Boo-mas needs JavaScript (and WebGL 2). Boo.</p></noscript>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 20px system-ui">Boo-christmas needs JavaScript (and WebGL 2). Boo.</p></noscript>
 <script>
   // The game is a couple of dozen separate files. If one fails to arrive (flaky Wi-Fi, a dev server
   // dropping a connection) nothing would start, so reload a couple of times before giving up.
@@ -197,7 +203,7 @@
     if (n < 2) { setTimeout(function () { location.reload(); }, 500 + n * 900); return; }
     try { sessionStorage.removeItem('boomas.retry'); } catch (e) { /* fine */ }
     var f = document.getElementById('fade');
-    if (f) f.innerHTML = '<span style="max-width:30em;text-align:center;padding:1em;animation:none">Boo-mas couldn\'t load all of its files.<br><a href="" style="color:#ffd257">Try again</a></span>';
+    if (f) f.innerHTML = '<span style="max-width:30em;text-align:center;padding:1em;animation:none">Boo-christmas couldn\'t load all of its files.<br><a href="" style="color:#ffd257">Try again</a></span>';
   }
 </script>
 <script type="module" src="src/main.js" onerror="booRetry()"></script>

@@ -2,6 +2,19 @@
   "name": "boo-christmas",
   "version": "1.0.0",
   "description": "A tiny three.js game about a ghost in a Santa hat stringing fairy lights around a snow-globe planet.",
+  "license": "GPL-3.0-or-later",
+  "author": {
+    "name": "Lucas Lima (opZywl)",
+    "url": "https://github.com/opZywl"
+  },
+  "homepage": "https://opzywl.github.io/boo-christmas/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/opZywl/boo-christmas.git"
+  },
+  "bugs": {
+    "url": "https://github.com/opZywl/boo-christmas/issues"
+  },
   "private": true,
   "type": "module",
   "scripts": {

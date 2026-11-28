@@ -1,4 +1,4 @@
-// Boo-mas — a small game about a ghost in a Santa hat.
+// Boo-christmas — a small game about a ghost in a Santa hat.
 // This file is the conductor: renderer, camera, rules, scoring, and the flow of a night.
 import * as THREE from 'three';
 import { UnrealBloomPass } from '../vendor/three/addons/postprocessing/UnrealBloomPass.js';
@@ -553,7 +553,7 @@ class Game {
       ['Total humbug', `Only ${pct}% of ${this.planetName()} was lit at midnight. The Humbugs are insufferable.`],
       ['A bit bah', `${pct}% sparkle. Christmas happened, technically.`],
       ['So nearly merry', `${pct}% of the lights were on. One more loop would have done it!`],
-      ['Merry Boo-mas!', `You lit every last bulb in ${this.planetName()}. You <i>are</i> the Christmas spirit.`],
+      ['Merry Boo-christmas!', `You lit every last bulb in ${this.planetName()}. You <i>are</i> the Christmas spirit.`],
     ][stars];
     this.reward = this._reward(stars);
     const rw = this.reward, bits = [];
@@ -586,7 +586,7 @@ class Game {
     const r = this.lastResult;
     if (!r) return;
     const url = `${location.origin}${location.pathname}?seed=${encodeURIComponent(this.seed)}`;
-    const text = `👻🎄 Boo-mas · night ${r.night} on planet "${this.seed}"\n${Math.round(r.spirit * 100)}% Christmas spirit ${'⭐'.repeat(r.stars) || '🪨'} · ${r.score.toLocaleString('en-US')} pts · ${r.wrapped} Humbugs gift-wrapped\n${url}`;
+    const text = `👻🎄 Boo-christmas · night ${r.night} on planet "${this.seed}"\n${Math.round(r.spirit * 100)}% Christmas spirit ${'⭐'.repeat(r.stars) || '🪨'} · ${r.score.toLocaleString('en-US')} pts · ${r.wrapped} Humbugs gift-wrapped\n${url}`;
     const done = () => { const old = btn.textContent; btn.textContent = 'Copied!'; setTimeout(() => (btn.textContent = old), 1400); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => window.prompt('Copy your result:', text));
     else window.prompt('Copy your result:', text);
@@ -1489,7 +1489,7 @@ try {
 } catch (err) {
   console.error(err);
   const f = document.getElementById('fade');
-  if (f) f.innerHTML = `<span style="max-width:30em;text-align:center;padding:1em">Boo-mas couldn't start (it needs WebGL 2).<br><small>${String(err && err.message ? err.message : err)}</small></span>`;
+  if (f) f.innerHTML = `<span style="max-width:30em;text-align:center;padding:1em">Boo-christmas couldn't start (it needs WebGL 2).<br><small>${String(err && err.message ? err.message : err)}</small></span>`;
 }
 
 // A small console API, because you were going to open the dev tools anyway.
@@ -1525,7 +1525,7 @@ if (game) {
     seed: game.seed,
   };
   console.log(
-    '%c  .-.\n (o o)   BOO-MAS\n | O \\   looking for bugs? they\'re called Humbugs here.\n  \\   \\  try: boo.light(0.5)  boo.bug()  boo.pickup(\'wreath\')  boo.night(3)\n   `~~~\'',
+    '%c  .-.\n (o o)   BOO-CHRISTMAS  by Lucas Lima (opZywl) · github.com/opZywl\n | O \\   looking for bugs? they\'re called Humbugs here.\n  \\   \\  try: boo.light(0.5)  boo.bug()  boo.pickup(\'wreath\')  boo.night(3)\n   `~~~\'',
     'color:#bfe3ff;font-family:monospace;line-height:1.25'
   );
 }
