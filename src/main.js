@@ -610,7 +610,10 @@ class Game {
       loops: this.stats.loops, biggest: this.stats.biggest, wrapped: this.stats.wrapped, live: this.stats.live,
       timeLeft: this.timeLeft, score: this.score, best: this.best, isBest, keep,
     });
-    const notes = { ok: ['online.sent', true], unranked: ['online.unranked', false], not_joined: ['online.notJoined', false] };
+    const notes = {
+      ok: ['online.sent', true], unranked: ['online.unranked', false], not_joined: ['online.notJoined', false],
+      error: ['online.sendFailed', false], too_fast: ['online.tooFast', false], night_mismatch: ['online.notSeen', false],
+    };
     const shown = (status) => { const [key, good] = notes[status] || ['online.rejected', false]; this.ui.setOnlineNote(t(key), good); };
     this.ui.setOnlineNote('', true);
     if (!this.online.joined) shown('not_joined');

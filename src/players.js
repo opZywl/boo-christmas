@@ -77,7 +77,14 @@ export class Players {
         this.close();
       }
     }, { capture: true });
-    this.form.addEventListener('submit', (e) => { e.preventDefault(); this.join(); });
+    // sandboxed embeds without allow-forms never fire submit, so the form is driven by hand
+    this.form.addEventListener('submit', (e) => e.preventDefault());
+    $('btn-players-join').addEventListener('click', () => this.join());
+    this.form.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing || !(e.target instanceof HTMLInputElement)) return;
+      e.preventDefault();
+      this.join();
+    });
     window.addEventListener('resize', () => { if (this.isOpen) this.drawMap(); });
     online.on(() => this.render());
     onLang(() => this.render());
@@ -95,7 +102,7 @@ export class Players {
     this.githubInput.value = this.online.github;
     this.msg.textContent = '';
     this.screen.classList.remove('hidden');
-    this.online.fetchBoard();
+    this.online.fetchBoard(true);
     clearInterval(this.timer);
     this.timer = setInterval(() => this.online.fetchBoard(), REFRESH_MS);
     this.render();
@@ -122,11 +129,13 @@ export class Players {
 
   async join() {
     const button = $('btn-players-join');
+    if (button.disabled) return;
     button.disabled = true;
+    this.msg.classList.remove('bad');
     this.msg.textContent = '…';
     const res = await this.online.setProfile(this.nickInput.value, this.githubInput.value);
     button.disabled = false;
-    const errors = { nick: 'online.errNick', github_not_found: 'online.errGithub' };
+    const errors = { nick: 'online.errNick', github_not_found: 'online.errGithub', rate_limited: 'online.errBusy' };
     this.msg.textContent = res.ok ? t('online.saved') : t(errors[res.error] || 'online.errNetwork');
     this.msg.classList.toggle('bad', !res.ok);
     if (res.ok) this.hooks.joined();
@@ -179,6 +188,7 @@ export class Players {
     list.replaceChildren(...o.players.map((p) => this.row(p, 0)));
     if (!o.available) list.replaceChildren(el('li', 'empty', t('online.offline')));
     else if (!count) list.replaceChildren(el('li', 'empty', t('online.empty')));
+    else if (o.joined && o.players.every((p) => p.tag === o.tag)) list.appendChild(el('li', 'empty', t('online.alone')));
     ranking.replaceChildren(...o.leaderboard.map((p, i) => this.row(p, i + 1)));
     if (!o.leaderboard.length) ranking.replaceChildren(el('li', 'empty', t(o.available ? 'online.rankEmpty' : 'online.offline')));
     this.drawMap();

@@ -7,6 +7,8 @@ const KEYS = { id: 'boomas.player', nick: 'boomas.nick', github: 'boomas.github'
 const BEAT_MS = 15000;
 const BOARD_MS = 30000;
 const RETRY_MS = 60000;
+const SUBMIT_TRIES = 3;
+const SUBMIT_BACKOFF_MS = 2500;
 
 const read = (key) => {
   try {
@@ -48,6 +50,7 @@ export class Online {
     this.listeners = new Set();
     this.timer = 0;
     this.boardTimer = 0;
+    this.submitting = null;
     this._tag();
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) this.beat();
@@ -101,23 +104,27 @@ export class Online {
     }, RETRY_MS);
   }
 
-  async fetchBoard() {
-    if (!this.available || document.hidden) return;
+  async fetchBoard(fresh = false) {
+    if ((!this.available && !fresh) || document.hidden) return;
     try {
-      const res = await this._request('board', { method: 'GET' });
+      // the board is cached at the edge for a few seconds; a fresh read skips it
+      const res = await this._request(fresh ? `board?t=${Date.now()}` : 'board', { method: 'GET', cache: fresh ? 'no-store' : 'default' });
       if (!res.ok) return this._down();
       this.players = Array.isArray(res.data.online) ? res.data.online : [];
       this.leaderboard = Array.isArray(res.data.leaderboard) ? res.data.leaderboard : [];
       this.spots = Array.isArray(res.data.map) ? res.data.map : [];
+      this.available = true;
       this._emit();
     } catch {
       this._down();
     }
   }
 
-  async beat(force = false) {
-    if (!this.joined || !this.available || (document.hidden && !force)) return { ok: false, error: 'skipped' };
-    const now = this.snapshot();
+  async beat(force = false, at = null) {
+    // the server checks a score against the night it last heard about, so the next night waits for it
+    if (!force && this.submitting) await this.submitting;
+    if (!this.joined || (!force && (!this.available || document.hidden))) return { ok: false, error: 'skipped' };
+    const now = at || this.snapshot();
     this.lastState = now.state;
     try {
       const res = await this._request('presence', {
@@ -131,6 +138,7 @@ export class Online {
         return { ok: false, error: res.data.error || 'network' };
       }
       this.players = Array.isArray(res.data.online) ? res.data.online : this.players;
+      this.available = true;
       this._emit();
       return { ok: true };
     } catch {
@@ -161,24 +169,40 @@ export class Online {
     }
     write(KEYS.nick, cleanNick);
     write(KEYS.github, cleanGithub);
-    this.fetchBoard();
+    this.fetchBoard(true);
     return res;
   }
 
   async submit(result) {
     if (!this.joined) return 'not_joined';
     if (!this.ranked) return 'unranked';
-    await this.beat(true);
+    const run = this._submit(result, this.snapshot());
+    this.submitting = run;
     try {
-      const res = await this._request('score', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id: this.id, ...result }),
-      });
-      if (res.ok) this.fetchBoard();
-      return res.data.status || (res.ok ? 'ok' : 'error');
-    } catch {
-      return 'error';
+      return await run;
+    } finally {
+      if (this.submitting === run) this.submitting = null;
     }
+  }
+
+  async _submit(result, at) {
+    await this.beat(true, at);
+    const body = JSON.stringify({ id: this.id, ...result });
+    let status = 'error';
+    for (let attempt = 0; attempt < SUBMIT_TRIES; attempt++) {
+      if (attempt) await new Promise((done) => setTimeout(done, SUBMIT_BACKOFF_MS * attempt));
+      try {
+        const res = await this._request('score', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+        status = res.data.status || (res.ok ? 'ok' : 'error');
+        if (res.ok || (res.status !== 429 && res.status < 500)) break;
+      } catch {
+        status = 'error';
+      }
+    }
+    if (status === 'ok') {
+      this.available = true;
+      await this.fetchBoard(true);
+    }
+    return status;
   }
 }

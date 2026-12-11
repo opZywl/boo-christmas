@@ -92,6 +92,7 @@ kbd {
   transition: opacity .5s ease, visibility .5s;
 }
 .screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.screen.hidden * { pointer-events: none !important; }
 
 .title {
   justify-content: space-between;
