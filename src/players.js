@@ -77,7 +77,6 @@ export class Players {
         this.close();
       }
     }, { capture: true });
-    // sandboxed embeds without allow-forms never fire submit, so the form is driven by hand
     this.form.addEventListener('submit', (e) => e.preventDefault());
     $('btn-players-join').addEventListener('click', () => this.join());
     this.form.addEventListener('keydown', (e) => {

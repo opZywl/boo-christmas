@@ -107,7 +107,6 @@ export class Online {
   async fetchBoard(fresh = false) {
     if ((!this.available && !fresh) || document.hidden) return;
     try {
-      // the board is cached at the edge for a few seconds; a fresh read skips it
       const res = await this._request(fresh ? `board?t=${Date.now()}` : 'board', { method: 'GET', cache: fresh ? 'no-store' : 'default' });
       if (!res.ok) return this._down();
       this.players = Array.isArray(res.data.online) ? res.data.online : [];
@@ -121,7 +120,6 @@ export class Online {
   }
 
   async beat(force = false, at = null) {
-    // the server checks a score against the night it last heard about, so the next night waits for it
     if (!force && this.submitting) await this.submitting;
     if (!this.joined || (!force && (!this.available || document.hidden))) return { ok: false, error: 'skipped' };
     const now = at || this.snapshot();
