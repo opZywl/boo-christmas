@@ -50,6 +50,24 @@ remembers the one you pick.
 
 ![Four of the biomes](assets/biomes.jpg)
 
+## The Advent calendar and the daily challenge
+
+Every day has one planet, the same for everybody. From December 1 to 24 that planet is also a door of the **Advent
+calendar**, on the title screen:
+
+![The Advent calendar](assets/advent.jpg)
+
+- **One door a day.** Door 11 opens on December 11, by your own clock. The ones you missed stay open, so you can always
+  catch up.
+- **Stars.** Each door keeps the best result you got behind it, up to three stars: 72 for the whole calendar. They are
+  saved in your browser. The calendar is up from November 24 to January 6.
+- **Harder toward Christmas.** The first doors are gentle and the last ones are not.
+
+The button beside it, **Today's challenge** (or **Today's door**), plays today's planet in one tap. Everyone starts it
+with no points and the same string of lights, whatever they have won in the normal game, and can try as often as they
+like: the best score counts. It has a ranking of its own, in the **Today** tab of the players panel, and the normal game
+carries on from where you left it.
+
 ## Playing online
 
 Click **● online** on the title screen, or press `Tab` anywhere, to open the players panel:
@@ -57,6 +75,7 @@ Click **● online** on the title screen, or press `Tab` anywhere, to open the p
 - **Join** with a nickname and, if you like, your GitHub user: your avatar and a link to your profile show up next to
   your nick.
 - **Online now** lists everyone playing at this moment, the night they are on and their score.
+- **Today** is the ranking of today's challenge.
 - **Ranking** keeps everyone's best score, the furthest night they reached and how many nights they won.
 - **The map** shows where people are playing from, to about 50 km, with the players online right now in gold.
 
@@ -64,14 +83,21 @@ Your score goes to the ranking when a night ends. A run that uses the console AP
 `?night` flags, counts as practice and is not ranked. Your nick, your GitHub and your country are visible to other
 players. If the online service is down, the game plays exactly the same, offline.
 
-## Sharing a planet
+## Sharing your night
 
-Every planet comes from a seed, shown at the bottom of the title screen. **Copy result** on the results card copies your
-score with a link to the same planet, and you can add flags to the address yourself:
+**Share** on the results card makes a picture of your planet, with your stars and your score. On a phone it opens the
+phone's own share menu, so it goes straight to WhatsApp, Instagram or anywhere else; on a computer a panel lets you save
+it, copy it or copy the text. A challenge is shared with a link to the same planet and the score to beat.
+
+<p align="center"><img src="assets/share.jpg" alt="The picture the game makes to share" width="270"></p>
+
+Every planet comes from a seed, and you can add flags to the address yourself:
 
 | Address flag | |
 |---|---|
 | `?seed=holly-42` | pick the planet (same seed, same planet) |
+| `?daily` | go straight to today's challenge (`?daily=2026-12-24` for that day's) |
+| `?advent=5` | go straight to door 5 of the calendar |
 | `?night=3` | start on a later, harder night: a bigger planet, another biome, other weather |
 | `?lang=pt-BR` | open in Portuguese (`?lang=en` for English) |
 | `?autopilot` | Boo plays by himself (badly), handy for watching things happen |

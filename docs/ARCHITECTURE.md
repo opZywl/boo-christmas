@@ -23,6 +23,9 @@ src/ui.js         HUD / menus / screen-edge pointers
 src/input.js      keyboard, pointer, touch, gamepad
 src/strings.js    every text the player sees, in English and Brazilian Portuguese
 src/i18n.js       the language: t(), number formats, the EN / PT buttons
+src/modes.js      the day's challenge and the Advent calendar: dates, seeds, links, saved stars
+src/challenges.js the calendar on the title screen and the challenge button
+src/share.js      the picture of the result, the phone's share menu and the share panel
 src/online.js     talks to the online API: presence, ranking, scores
 src/players.js    the players panel (Tab): who is online, the ranking, the world map
 src/worldmap.js   a dotted world map drawn from a land mask made from Natural Earth
@@ -83,6 +86,15 @@ docs/             these documents, screenshots and the README animation
   limits requests per IP, checks GitHub users against the GitHub API and rounds locations to half a degree. A score is
   only ranked if the server saw that night running for at least 25 seconds. If the API cannot be reached, the game
   plays offline as before.
+- **One planet a day, without a server.** The challenge of a date is just the seed `daily-YYYY-MM-DD` and a night number
+  worked out from the same date (`src/modes.js`), so every browser builds the same planet on its own. Door N of the Advent
+  calendar is the challenge of December N. A challenge starts with no points and the string and speed the game would expect
+  on that night, sets the normal run aside and puts it back afterwards. Its scores go to `/challenge` on the API, which
+  only takes a date while it is that day somewhere on Earth, and never count for the overall ranking.
+- **The shared picture is the game itself.** When a night ends, the renderer draws one extra 720×1280 frame with the same
+  orbiting camera, which is copied into a 2D canvas in that very task (so the WebGL buffer needs no
+  `preserveDrawingBuffer`) and topped with the stars, the score and the logo, all drawn in code. It is ready before you
+  tap Share, because phones only open their share menu straight from a tap.
 - **The planet is procedural and seeded:** terrain from Perlin noise on a cube-sphere, villages, groves and ponds placed
   by rejection sampling.
 

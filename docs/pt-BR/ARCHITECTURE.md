@@ -23,6 +23,9 @@ src/ui.js         HUD / menus / indicadores na borda da tela
 src/input.js      teclado, ponteiro, toque, controle
 src/strings.js    todo texto que o jogador vê, em inglês e em português do Brasil
 src/i18n.js       o idioma: t(), formato dos números, os botões EN / PT
+src/modes.js      o desafio do dia e o calendário do Advento: datas, sementes, links, estrelas salvas
+src/challenges.js o calendário na tela inicial e o botão do desafio
+src/share.js      a imagem do resultado, o menu de compartilhar do celular e o painel
 src/online.js     conversa com a API online: presença, ranking, pontuação
 src/players.js    o painel de jogadores (Tab): quem está online, o ranking, o mapa-múndi
 src/worldmap.js   um mapa-múndi pontilhado desenhado a partir de uma máscara de terra do Natural Earth
@@ -82,6 +85,15 @@ docs/             estes documentos, screenshots e a animação do README
   requisições por IP, confere o usuário na API do GitHub e arredonda a localização em meio grau. Uma pontuação só entra
   no ranking se o servidor viu a noite rodando por pelo menos 25 segundos. Se a API não responder, o jogo roda offline
   como antes.
+- **Um planeta por dia, sem servidor.** O desafio de uma data é só a semente `daily-AAAA-MM-DD` e um número de noite
+  calculado a partir da mesma data (`src/modes.js`), então cada navegador monta o mesmo planeta sozinho. A porta N do
+  calendário do Advento é o desafio do dia N de dezembro. Um desafio começa sem pontos e com o fio e a velocidade que o
+  jogo esperaria naquela noite, guarda a partida normal e a devolve no fim. A pontuação vai para `/challenge` na API,
+  que só aceita uma data enquanto for aquele dia em algum lugar do mundo, e nunca conta para o ranking geral.
+- **A imagem compartilhada é o próprio jogo.** Quando a noite acaba, o renderizador desenha um quadro extra de 720×1280
+  com a mesma câmera em órbita, copiado para um canvas 2D na mesma tarefa (por isso o WebGL não precisa de
+  `preserveDrawingBuffer`), e por cima vão as estrelas, a pontuação e o logo, tudo desenhado em código. Ela fica pronta
+  antes do toque em Compartilhar, porque o celular só abre o menu direto de um toque.
 - **O planeta é procedural e tem semente:** terreno com ruído Perlin numa esfera-cubo, vilas, bosques e lagos
   posicionados por amostragem com rejeição.
 

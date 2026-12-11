@@ -22,6 +22,9 @@ Clique [aqui](docs/pt-BR/PLAYING.md) para ver os controles, as regras e todos os
 - **BOO!:** vire os Humbugs de barriga para cima e depois laceie para embrulhá-los de presente.
 - **Um planeta novo a cada noite:** cinco biomas e quatro tipos de clima, um pouco maior e mais difícil a cada noite.
 - **Progresso que continua:** cada estrela conquistada vira um fio mais comprido e um fantasma mais rápido na noite seguinte.
+- **Calendário do Advento:** de 1 a 24 de dezembro abre uma noite nova por dia, e o calendário na tela inicial guarda as estrelas de cada porta.
+- **Desafio do dia:** todo mundo joga o mesmo planeta no dia, com um ranking próprio e um link que desafia os amigos a superar a sua pontuação.
+- **Compartilhe a sua noite:** no celular, o botão abre o menu de compartilhar do próprio aparelho com uma imagem do resultado, pronta para o WhatsApp ou o Instagram.
 - **Planetas compartilháveis:** coloque `?seed=qualquercoisa` no endereço e um amigo joga exatamente no mesmo mundo.
 - **Sem arquivos de imagem ou de áudio:** o mundo, as texturas, a música e os efeitos sonoros são todos gerados em código.
 - **Jogue online:** escolha um nick (e seu GitHub, se quiser) e aperte `Tab` para ver quem está jogando agora, o ranking e um mapa de onde todo mundo está.

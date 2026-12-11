@@ -50,6 +50,24 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 
 ![Quatro dos biomas](../assets/biomes-pt-BR.jpg)
 
+## O calendário do Advento e o desafio do dia
+
+Cada dia tem um planeta, o mesmo para todo mundo. De 1 a 24 de dezembro esse planeta também é uma porta do **calendário
+do Advento**, na tela inicial:
+
+![O calendário do Advento](../assets/advent-pt-BR.jpg)
+
+- **Uma porta por dia.** A porta 11 abre em 11 de dezembro, pelo seu relógio. As que você perdeu continuam abertas, então
+  dá para recuperar.
+- **Estrelas.** Cada porta guarda o seu melhor resultado, até três estrelas: 72 no calendário inteiro. Elas ficam salvas
+  no seu navegador. O calendário aparece de 24 de novembro a 6 de janeiro.
+- **Mais difícil perto do Natal.** As primeiras portas são tranquilas; as últimas, nem tanto.
+
+O botão ao lado, **Desafio de hoje** (ou **Porta de hoje**), joga o planeta do dia com um toque. Todo mundo começa sem
+pontos e com o mesmo fio de luzinhas, não importa o que já ganhou no jogo normal, e pode tentar quantas vezes quiser: vale
+a melhor pontuação. Ele tem um ranking só dele, na aba **Hoje** do painel de jogadores, e o jogo normal continua de onde
+você parou.
+
 ## Jogando online
 
 Clique em **● online** na tela inicial, ou aperte `Tab` a qualquer momento, para abrir o painel de jogadores:
@@ -57,6 +75,7 @@ Clique em **● online** na tela inicial, ou aperte `Tab` a qualquer momento, pa
 - **Entre** com um nick e, se quiser, seu usuário do GitHub: seu avatar e um link para o seu perfil aparecem ao lado do
   nick.
 - **Online agora** mostra todo mundo que está jogando neste momento, em que noite está e quantos pontos tem.
+- **Hoje** é o ranking do desafio do dia.
 - **Ranking** guarda a melhor pontuação de cada um, a noite mais longe que chegou e quantas noites venceu.
 - **O mapa** mostra de onde as pessoas estão jogando, com precisão de uns 50 km, e quem está online agora aparece em
   dourado.
@@ -65,14 +84,22 @@ A sua pontuação entra no ranking quando a noite termina. Uma partida que usa a
 `?autopilot`, `?manual` ou `?night`, conta como treino e não entra no ranking. Seu nick, seu GitHub e seu país ficam
 visíveis para os outros jogadores. Se o serviço online cair, o jogo continua igual, offline.
 
-## Compartilhando um planeta
+## Compartilhando a sua noite
 
-Todo planeta nasce de uma semente, que aparece no rodapé da tela inicial. O botão **Copiar resultado** no fim da noite copia a
-sua pontuação com um link para o mesmo planeta, e você também pode colocar parâmetros no endereço:
+O botão **Compartilhar**, no fim da noite, monta uma imagem do seu planeta com as estrelas e a pontuação. No celular ele
+abre o menu de compartilhar do próprio aparelho, então vai direto para o WhatsApp, o Instagram ou onde você quiser; no
+computador aparece um painel para baixar, copiar a imagem ou copiar o texto. Um desafio vai com um link para o mesmo
+planeta e a pontuação a superar.
+
+<p align="center"><img src="../assets/share-pt-BR.jpg" alt="A imagem que o jogo monta para compartilhar" width="270"></p>
+
+Todo planeta nasce de uma semente, e você também pode colocar parâmetros no endereço:
 
 | Parâmetro | |
 |---|---|
 | `?seed=holly-42` | escolhe o planeta (mesma semente, mesmo planeta) |
+| `?daily` | vai direto para o desafio de hoje (`?daily=2026-12-24` para o daquele dia) |
+| `?advent=5` | vai direto para a porta 5 do calendário |
 | `?night=3` | começa numa noite mais difícil: planeta maior, outro bioma, outro clima |
 | `?lang=pt-BR` | abre em português (`?lang=en` para inglês) |
 | `?autopilot` | o Boo joga sozinho (mal), bom para ver as coisas acontecendo |
