@@ -20,7 +20,7 @@ import { Minimap } from './minimap.js';
 import { Input } from './input.js';
 import { dateLabel, list, num, onLang, setLang, t, times } from './i18n.js';
 import { Challenges, modeLabel } from './challenges.js';
-import { challengeFor, dayKey, fromUrl, linkTo, saveRecord, season } from './modes.js';
+import { dayKey, fromUrl, linkTo, saveRecord, season } from './modes.js';
 import { canShareNatively, makeCard, nativeShare, SharePanel } from './share.js';
 import { Online } from './online.js';
 import { Players } from './players.js';
@@ -112,6 +112,9 @@ class Game {
     this.shareCard = null;
     this.shareSeq = 0;
     this.shareReady = Promise.resolve();
+    this.sharePending = false;
+    this.sharing = false;
+    this.lockedKey = '';
     this.shareView = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 40 };
     this.canvas = document.getElementById('game');
 
@@ -286,16 +289,16 @@ class Game {
       joined: () => this.online.changed(),
     });
     this.online.start();
-    this.challenges = new Challenges({ play: (ch) => this.startChallenge(ch), sound: (kind) => this.audio.ui(kind) });
+    this.challenges = new Challenges({ play: (ch) => this.startChallenge(ch), sound: (kind) => this.audio.ui(kind), board: (seed) => this.online.fetchChallenge(seed) });
     this.sharePanel = new SharePanel({ sound: (kind) => this.audio.ui(kind) });
     this._startLabel();
     if (this.pending && this.pending.locked) {
-      const { key } = this.pending;
+      const { key, door } = this.pending;
       this.pending = null;
+      if (door && season().on) this.challenges.open(this.challenges.lockedMessage(key));
+      else this.lockedKey = key;
       this._startLabel();
-      if (season().on) this.challenges.open(this.challenges.lockedMessage(key));
     }
-    this.online.fetchChallenge(challengeFor().seed).then((board) => { if (board) this.challenges.setPlaying(board.players); });
     this.ui.setSeed(this._seedLabel());
     this.ui.setMuted(this.audio.muted);
 
@@ -438,7 +441,8 @@ class Game {
   // ============================================================ flow
 
   start() {
-    if (this.state !== 'title') return;
+    if (this.state !== 'title' || this.challenges.isOpen || this.sharePanel.isOpen || this.players.isOpen) return;
+    this.lockedKey = '';
     this.audio.start();
     if (this.pending) this.startChallenge(this.pending);
     else this.startNight(this.night);
@@ -452,6 +456,7 @@ class Game {
       this.run = { seed: this.seed, night: this.night, score: this.score, prog: { ...this.prog } };
     }
     this.challenges.close();
+    this.lockedKey = '';
     this.challenge = ch;
     this.seed = ch.seed;
     this.score = 0;
@@ -482,6 +487,7 @@ class Game {
     this.paused = false;
     this.state = 'title';
     this.shareInfo = null;
+    this.sharePanel.close();
     this.input.enabled = true;
     this.input.take('boo');
     this.garland.clear(true);
@@ -520,7 +526,8 @@ class Game {
     const label = ch
       ? ch.door ? t('title.playDoor', { n: ch.door }) : t('title.playDaily', { date: dateLabel(ch.key) })
       : this.night > 1 ? t('title.continue', { n: this.night }) : t('title.start');
-    this.ui.setStartLabel(label, ch && ch.vs ? t('mode.beat', { score: num(ch.vs) }) : '');
+    const note = ch && ch.vs ? t('mode.beat', { score: num(ch.vs) }) : this.lockedKey ? t('mode.locked', { date: dateLabel(this.lockedKey) }) : '';
+    this.ui.setStartLabel(label, note);
   }
 
   planetName() {
@@ -529,6 +536,7 @@ class Game {
   }
 
   startNight(n) {
+    this.sharePanel.close();
     this.timers.length = 0;
     this.ui.showResults(null);
     this.ui.clearBanner();
@@ -725,7 +733,7 @@ class Game {
       loops: this.stats.loops, biggest: this.stats.biggest, wrapped: this.stats.wrapped, live: this.stats.live,
       timeLeft: this.timeLeft, score: this.score, best: this.best, isBest: isBest && (!ch || !record.first), keep: ch ? vs : keep,
       mode: ch ? modeLabel(ch) : '', challenge: !!ch,
-      bestText: ch ? t(ch.key === dayKey() ? 'res.bestDaily' : 'res.bestDoor', { score: num(record.score) }) : '',
+      bestText: ch ? t(ch.door ? 'res.bestDoor' : ch.key === dayKey() ? 'res.bestDaily' : 'res.bestChallenge', { score: num(record.score) }) : '',
       menu: ch && season().on ? 'res.calendar' : 'res.menu',
     });
     this._prepareShare(copy[0], stars, spirit);
@@ -747,6 +755,7 @@ class Game {
       .submit({ score: Math.max(0, Math.round(this.score)), night: this.night, stars, spirit: Math.round(spirit * 100), wrapped: this.stats.wrapped, loops: this.stats.loops, seed: this.seed }, ch ? 'challenge' : 'score')
       .then(({ status, rank, players }) => {
         if (this.state !== 'results' || ch !== this.challenge) return;
+        if (status === 'ok' && ch) this.players.today = null;
         if (status === 'ok' && ch && rank > 0) this.ui.setOnlineNote(t('mode.rank', { rank, total: players }), true);
         else shown(status);
       });
@@ -772,17 +781,25 @@ class Game {
     const seq = ++this.shareSeq;
     if (this.shareCard) URL.revokeObjectURL(this.shareCard.url);
     this.shareCard = null;
+    this.sharePending = true;
     this.shareReady = new Promise((done) => {
+      const settle = () => {
+        if (seq === this.shareSeq) {
+          this.sharePending = false;
+          if (!this.shareCard) this.sharePanel.update(null);
+        }
+        done();
+      };
       this.after(0.9, () => {
-        if (seq !== this.shareSeq || this.state !== 'results') { done(); return; }
+        if (seq !== this.shareSeq || this.state !== 'results') { settle(); return; }
         makeCard((w, h) => this._portrait(w, h), this.shareInfo.card)
           .then((card) => {
             if (seq !== this.shareSeq) { URL.revokeObjectURL(card.url); return; }
             this.shareCard = card;
             this.sharePanel.update(card);
           })
-          .catch(() => { this.shareCard = null; })
-          .finally(done);
+          .catch((err) => { console.warn('share picture:', err); })
+          .finally(settle);
       });
     });
   }
@@ -822,12 +839,19 @@ class Game {
 
   async share() {
     const info = this.shareInfo;
-    if (!info) return;
-    if (!canShareNatively()) { this.sharePanel.open(this.shareCard, info); return; }
-    if (!this.shareCard) await Promise.race([this.shareReady, new Promise((done) => { setTimeout(done, 900); })]);
-    const status = await nativeShare(this.shareCard, info.text);
-    if (status === 'ios') this.ui.setShareNote(t('share.iosCopied'));
-    else if (status === 'failed') this.sharePanel.open(this.shareCard, info);
+    if (!info || this.sharing) return;
+    if (!canShareNatively()) { this.sharePanel.open(this.shareCard, info, this.sharePending); return; }
+    this.sharing = true;
+    try {
+      if (!this.shareCard) await Promise.race([this.shareReady, new Promise((done) => { setTimeout(done, 900); })]);
+      if (this.shareInfo !== info) return;
+      const status = await nativeShare(this.shareCard, info.text);
+      if (this.shareInfo !== info) return;
+      if (status === 'ios') this.ui.setShareNote(t('share.iosCopied'));
+      else if (status === 'failed') this.sharePanel.open(this.shareCard, info, this.sharePending);
+    } finally {
+      this.sharing = false;
+    }
   }
 
   // ============================================================ the BOO
@@ -1583,7 +1607,7 @@ class Game {
       if (this.players.isOpen) this.players.close();
       else this.togglePause();
     }
-    if (this.players.isOpen) {
+    if (this.players.isOpen || this.challenges.isOpen || this.sharePanel.isOpen) {
       inp.take('boo');
       inp.take('wreath');
       inp.take('globe');

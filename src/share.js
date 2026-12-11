@@ -319,7 +319,7 @@ export async function nativeShare(card, text) {
     await navigator.share(ios ? { files } : files ? { files, text } : { text });
     return ios && (await copied) ? 'ios' : 'shared';
   } catch (err) {
-    return err && err.name === 'AbortError' ? 'cancelled' : 'failed';
+    return err && (err.name === 'AbortError' || err.name === 'InvalidStateError') ? 'cancelled' : 'failed';
   }
 }
 
@@ -350,7 +350,7 @@ export class SharePanel {
     this.info = null;
     this.card = null;
     $('btn-share-close').addEventListener('click', () => this.close());
-    this.screen.addEventListener('pointerdown', (e) => { if (e.target === this.screen) this.close(); });
+    this.screen.addEventListener('click', (e) => { if (e.target === this.screen) this.close(); });
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape' || !this.isOpen) return;
       e.preventDefault();
@@ -359,26 +359,30 @@ export class SharePanel {
     }, { capture: true });
     $('btn-share-text').addEventListener('click', () => this.copyText());
     $('btn-share-image').addEventListener('click', () => this.copyPicture());
+    $('btn-share-image').hidden = !(navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined');
   }
 
   get isOpen() {
     return !this.screen.classList.contains('hidden');
   }
 
-  open(card, info) {
+  open(card, info, pending = false) {
     this.info = info;
     $('btn-share-wa').href = `https://wa.me/?text=${encodeURIComponent(info.text)}`;
     $('btn-share-save').download = `${info.name}.jpg`;
-    this.say(card ? '' : t('share.making'));
     this.update(card);
+    this.say(card || !pending ? '' : t('share.making'));
     this.screen.classList.remove('hidden');
+    setTimeout(() => { if (this.isOpen) $('btn-share-close').focus({ preventScroll: true }); }, 60);
   }
 
   update(card) {
     this.card = card;
     const img = $('share-img');
     const save = $('btn-share-save');
+    img.hidden = !card;
     if (!card) {
+      if (this.isOpen) this.say('');
       img.removeAttribute('src');
       save.removeAttribute('href');
       save.setAttribute('aria-disabled', 'true');
@@ -413,6 +417,6 @@ export class SharePanel {
 
   async copyPicture() {
     if (!this.card) return this.say(t('share.making'));
-    this.say((await copyImage(this.card)) ? t('res.copied') : t('online.errNetwork'));
+    this.say((await copyImage(this.card)) ? t('res.copied') : t('share.copyFailed'));
   }
 }

@@ -295,6 +295,8 @@ kbd {
 .lang-switch button.on { color: var(--ink); background: var(--gold); }
 .lang-switch button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .btn[hidden], .mode-btn[hidden] { display: none; }
+#players:not(.hidden), #advent:not(.hidden), #share:not(.hidden) { pointer-events: auto; }
+a.btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 .modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 100%; }
 .mode-btn {
   display: inline-flex;
@@ -359,13 +361,28 @@ kbd {
 @keyframes door-glow { 0%, 100% { box-shadow: 0 0 0 2px rgba(255, 210, 87, .35), 0 0 12px rgba(255, 210, 87, .35); } 50% { box-shadow: 0 0 0 4px rgba(255, 210, 87, .6), 0 0 26px rgba(255, 210, 87, .75); } }
 
 .card.share-card { position: relative; width: min(94vw, 480px); }
+.share-img[hidden] { display: none; }
 .share-img { display: block; width: 100%; height: min(44vh, 480px); margin: 4px 0 8px; border-radius: 18px; object-fit: contain; background: rgba(0, 0, 10, .35); }
 a.btn { display: inline-block; text-decoration: none; }
 .share-hint { margin: 12px 0 0; font-size: 12.5px; color: rgba(200, 215, 255, .65); }
 .card .row .btn { font-size: clamp(15px, 1.5vw, 19px); }
 @media (max-width: 560px) {
-  .advent-grid { grid-template-columns: repeat(4, 1fr); gap: 7px; }
-  .mode-btn { padding: 8px 13px 8px 9px; }
+  .advent-grid { gap: 6px; }
+  .door { border-radius: 12px; padding-bottom: 6px; }
+  .modes { flex-wrap: nowrap; width: 100%; max-width: 440px; gap: 8px; }
+  .mode-btn { flex: 1 1 0; min-width: 0; gap: 7px; padding: 7px 10px 7px 8px; border-radius: 15px; }
+  .mode-btn .mode-ico { width: 26px; height: 26px; }
+  .mode-btn b { font-size: 14px; }
+  .mode-btn small { display: none; }
+}
+@media (max-height: 560px) {
+  .card.advent-card { width: min(94vw, 820px); }
+  .advent-card .sub { display: none; }
+  .advent-grid { grid-template-columns: repeat(12, 1fr); gap: 6px; }
+  .door { font-size: 18px; border-radius: 11px; padding-bottom: 6px; }
+}
+@media (max-height: 480px) {
+  .title .howto { display: none; }
 }
 @media (max-height: 640px) {
   .mode-btn small { display: none; }

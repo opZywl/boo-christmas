@@ -66,11 +66,12 @@ export class Players {
     $('tab-ranking').addEventListener('click', () => this.show('ranking'));
     $('tab-today').addEventListener('click', () => this.show('today'));
     this.today = null;
-    this.screen.addEventListener('pointerdown', (e) => { if (e.target === this.screen) this.close(); });
+    this.screen.addEventListener('click', (e) => { if (e.target === this.screen) this.close(); });
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (e.code === 'Tab') {
         if (e.target instanceof Element && e.target.closest('input, textarea, [data-keep-tab]')) return;
+        if (document.querySelector('#advent:not(.hidden), #share:not(.hidden)')) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         this.toggle();
@@ -105,8 +106,12 @@ export class Players {
     this.msg.textContent = '';
     this.screen.classList.remove('hidden');
     this.online.fetchBoard(true);
+    if (this.tab === 'today') this.loadToday();
     clearInterval(this.timer);
-    this.timer = setInterval(() => this.online.fetchBoard(), REFRESH_MS);
+    this.timer = setInterval(() => {
+      this.online.fetchBoard();
+      if (this.tab === 'today') this.loadToday();
+    }, REFRESH_MS);
     this.render();
     if (!this.online.joined) setTimeout(() => this.nickInput.focus(), 60);
   }
@@ -131,7 +136,8 @@ export class Players {
   }
 
   async loadToday() {
-    const board = await this.online.fetchChallenge(challengeFor().seed);
+    const board = await this.online.fetchChallenge(challengeFor().seed, true);
+    this.todayFailed = !board;
     if (board) this.today = board;
     if (this.isOpen) this.render();
   }
@@ -204,7 +210,7 @@ export class Players {
     today.classList.toggle('hidden', this.tab !== 'today');
     const board = this.today && this.today.seed === challengeFor().seed ? this.today.leaderboard : [];
     today.replaceChildren(...board.map((p, i) => this.row({ ...p, won: p.stars }, i + 1)));
-    if (!board.length) today.replaceChildren(el('li', 'empty', t('online.todayEmpty')));
+    if (!board.length) today.replaceChildren(el('li', 'empty', t(this.todayFailed && !this.today ? 'online.offline' : 'online.todayEmpty')));
     ranking.replaceChildren(...o.leaderboard.map((p, i) => this.row(p, i + 1)));
     if (!o.leaderboard.length) ranking.replaceChildren(el('li', 'empty', t(o.available ? 'online.rankEmpty' : 'online.offline')));
     this.drawMap();

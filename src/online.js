@@ -119,9 +119,10 @@ export class Online {
     }
   }
 
-  async fetchChallenge(seed) {
+  async fetchChallenge(seed, fresh = false) {
     try {
-      const res = await this._request(`challenge?seed=${encodeURIComponent(seed)}`, { method: 'GET' });
+      const query = `challenge?seed=${encodeURIComponent(seed)}${fresh ? `&t=${Date.now()}` : ''}`;
+      const res = await this._request(query, { method: 'GET', cache: fresh ? 'no-store' : 'default' });
       if (!res.ok) return null;
       const list = Array.isArray(res.data.leaderboard) ? res.data.leaderboard : [];
       return { seed, players: res.data.players || list.length, leaderboard: list };

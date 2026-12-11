@@ -13,6 +13,7 @@ export class Challenges {
     this.screen = $('advent');
     this.msg = $('advent-msg');
     this.playing = 0;
+    this.day = '';
     this.doors = [];
     const grid = $('advent-grid');
     for (let n = 1; n <= ADVENT_DAYS; n++) {
@@ -29,7 +30,7 @@ export class Challenges {
     $('btn-daily').addEventListener('click', (e) => { e.currentTarget.blur(); hooks.play(challengeFor()); });
     $('btn-advent').addEventListener('click', (e) => { e.currentTarget.blur(); this.open(); });
     $('btn-advent-close').addEventListener('click', () => this.close());
-    this.screen.addEventListener('pointerdown', (e) => { if (e.target === this.screen) this.close(); });
+    this.screen.addEventListener('click', (e) => { if (e.target === this.screen) this.close(); });
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape' || !this.isOpen) return;
       e.preventDefault();
@@ -61,11 +62,6 @@ export class Challenges {
     this.screen.classList.add('hidden');
   }
 
-  setPlaying(n) {
-    this.playing = n;
-    this.render();
-  }
-
   lockedMessage(key) {
     return t('advent.locked', { n: Number(key.slice(8)), date: dateLabel(key) });
   }
@@ -88,6 +84,15 @@ export class Challenges {
     const now = new Date();
     const s = season(now);
     const today = challengeFor(dayKey(now));
+    if (today.key !== this.day) {
+      this.day = today.key;
+      this.playing = 0;
+      Promise.resolve(this.hooks.board(today.seed)).then((board) => {
+        if (!board || this.day !== today.key) return;
+        this.playing = board.players;
+        this.render();
+      }, () => {});
+    }
     const record = recordOf(today.key);
     $('daily-title').textContent = today.door ? t('mode.todayDoor', { n: today.door }) : t('mode.today');
     $('daily-sub').textContent = record
@@ -97,7 +102,7 @@ export class Challenges {
     $('btn-advent').hidden = !s.on;
     const stars = doorStars(s.year);
     const total = Object.values(stars).reduce((a, b) => a + b, 0);
-    $('advent-sub').textContent = s.startsIn > 0 ? t('mode.startsIn', { n: s.startsIn }) : t('mode.adventSub', { open: s.opened, stars: total });
+    $('advent-sub').textContent = s.startsIn > 1 ? t('mode.startsIn', { n: s.startsIn }) : s.startsIn === 1 ? t('mode.startsTomorrow') : t('mode.adventSub', { open: s.opened, stars: total });
     for (const b of this.doors) {
       const n = Number(b.dataset.door);
       const key = doorKey(n, s.year);
