@@ -102,6 +102,8 @@ export class UI {
     click('btn-share', h.share);
     click('btn-mute', h.mute);
     click('btn-pause', h.pause);
+    click('btn-menu', h.menu);
+    click('btn-quit', h.menu);
     for (const el of document.querySelectorAll('[data-lang]')) {
       el.addEventListener('click', (e) => { e.currentTarget.blur(); this.sound('click'); h.lang(el.dataset.lang); });
       el.addEventListener('pointerenter', () => this.sound('hover'));
@@ -265,11 +267,15 @@ export class UI {
     el.classList.add('lost');
   }
 
-  setOnlineNote(text, good) {
+  setOnlineNote(text, good, action = null) {
     const el = $('res-online');
     el.textContent = text;
     el.classList.toggle('off', !good);
+    el.classList.toggle('link', !!action);
+    el.onclick = action;
   }
+
+  setShareNote(text) { $('res-share').textContent = text; }
 
   setPauseInfo(text) {
     $('pause-info').textContent = text;
@@ -312,6 +318,10 @@ export class UI {
 
   // ------------------------------------------------------------ screens
 
+  setStartLabel(text, note = '') {
+    $('start-label').textContent = text;
+    $('title-note').textContent = note;
+  }
   showTitle(show) { this.title.classList.toggle('hidden', !show); }
   showHUD(show) { this.hud.classList.toggle('hidden', !show); }
   showPause(show) {
@@ -324,6 +334,10 @@ export class UI {
   showResults(r) {
     if (!r) { this.results.classList.add('hidden'); return; }
     $('res-title').textContent = r.title;
+    $('res-mode').textContent = r.mode || '';
+    $('btn-next').hidden = !!r.challenge;
+    $('btn-retry').textContent = t(r.challenge ? 'res.again' : 'res.retry');
+    $('btn-menu').textContent = t(r.menu || 'res.menu');
     $('res-sub').innerHTML = r.sub;
     $('st-spirit').textContent = Math.round(r.spirit * 100) + '%';
     $('st-loops').textContent = r.loops;
@@ -333,7 +347,7 @@ export class UI {
     $('res-keep').innerHTML = r.keep || '';
     $('st-time').textContent = r.win ? `${Math.floor(r.timeLeft / 60)}:${String(Math.floor(r.timeLeft % 60)).padStart(2, '0')}` : '—';
     $('st-score').textContent = num(r.score);
-    $('res-best').innerHTML = r.isBest ? t('res.newBest') : r.best ? t('res.best', { score: num(r.best) }) : '';
+    $('res-best').innerHTML = r.isBest ? t('res.newBest') : r.bestText || (r.best && !r.challenge ? t('res.best', { score: num(r.best) }) : '');
     $('btn-next').textContent = t('res.next', { n: r.night + 1 });
     const stars = $('stars').children;
     for (let i = 0; i < stars.length; i++) {

@@ -130,7 +130,12 @@
     </header>
 
     <div class="title-bottom">
-      <button id="btn-start" class="btn big snowcap"><span data-i18n="title.start">Start haunting</span></button>
+      <p class="title-note" id="title-note"></p>
+      <button id="btn-start" class="btn big snowcap"><span id="start-label" data-i18n="title.start">Start haunting</span></button>
+      <div class="modes" data-keep-tab>
+        <button id="btn-daily" class="mode-btn" type="button"><svg class="mode-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l6.2 13.4 14.6 1.8-10.8 10 2.8 14.4L24 35.4 11.2 42.6 14 28.2 3.2 18.2l14.6-1.8z" fill="#ffd257" stroke="#0b1030" stroke-width="4" stroke-linejoin="round"/></svg><span><b id="daily-title" data-i18n="mode.today">Today's challenge</b><small id="daily-sub">Same planet for everyone, all day</small></span></button>
+        <button id="btn-advent" class="mode-btn" type="button" hidden><svg class="mode-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="8" width="38" height="36" rx="7" fill="#22b07a" stroke="#0b1030" stroke-width="4"/><path d="M5 19h38v-4a7 7 0 0 0-7-7H12a7 7 0 0 0-7 7z" fill="#ef3b55" stroke="#0b1030" stroke-width="4" stroke-linejoin="round"/><path d="M15 4v8M33 4v8" stroke="#0b1030" stroke-width="4" stroke-linecap="round"/><path d="M18 27c0-3 2-5 5-5s5 2 5 4.5c0 4-10 5-10 9.5h10M33 22v14M33 22l-4 9h8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b data-i18n="mode.adventTitle">Advent calendar</b><small id="advent-sub"></small></span></button>
+      </div>
       <ul class="howto">
         <li>
           <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="22" y="4" width="20" height="30" rx="10" fill="none" stroke="#fff" stroke-width="3"/><line x1="32" y1="9" x2="32" y2="17" stroke="#ffd257" stroke-width="3" stroke-linecap="round"/><path d="M6 24l7-6v12zM58 24l-7-6v12zM32 46l-6-7h12z" fill="#bfe3ff"/></svg>
@@ -165,6 +170,7 @@
         <button id="btn-resume" class="btn" data-i18n="pause.resume">Back to haunting</button>
         <button id="btn-restart" class="btn alt" data-i18n="pause.restart">Restart night</button>
         <button id="btn-players" class="btn alt" type="button" data-i18n="online.pauseBtn">Players online</button>
+        <button id="btn-quit" class="btn alt" type="button" data-i18n="pause.menu">Menu</button>
       </div>
       <p class="keys" data-i18n-html="pause.keys"><kbd>Esc</kbd> pause · <kbd>E</kbd> use wreath · <kbd>M</kbd> mute · <kbd>G</kbd> big globe · <kbd>H</kbd> hide HUD</p>
       <div class="lang-switch small" role="group" aria-label="Language" data-i18n-aria="lang.aria">
@@ -182,6 +188,7 @@
         <svg viewBox="0 0 48 48"><path d="M24 3l6.2 13.4 14.6 1.8-10.8 10 2.8 14.4L24 35.4 11.2 42.6 14 28.2 3.2 18.2l14.6-1.8z"/></svg>
         <svg viewBox="0 0 48 48"><path d="M24 3l6.2 13.4 14.6 1.8-10.8 10 2.8 14.4L24 35.4 11.2 42.6 14 28.2 3.2 18.2l14.6-1.8z"/></svg>
       </div>
+      <p class="mode-tag" id="res-mode"></p>
       <h2 id="res-title">Merry Boo-christmas!</h2>
       <p class="sub" id="res-sub"></p>
       <dl class="stats">
@@ -199,8 +206,10 @@
       <div class="row">
         <button id="btn-next" class="btn">Next night →</button>
         <button id="btn-retry" class="btn alt" data-i18n="res.retry">Haunt it again</button>
-        <button id="btn-share" class="btn alt" data-i18n="res.share">Copy result</button>
+        <button id="btn-share" class="btn alt" data-i18n="res.share">Share</button>
+        <button id="btn-menu" class="btn alt" type="button" data-i18n="res.menu">Menu</button>
       </div>
+      <p class="online-note" id="res-share" aria-live="polite"></p>
     </div>
   </section>
 
@@ -217,14 +226,42 @@
       <p class="players-privacy" data-i18n="online.privacy">Your nick, GitHub and country are shown to other players.</p>
       <div class="players-tabs" role="tablist">
         <button id="tab-online" class="on" type="button" role="tab" aria-selected="true"><span data-i18n="online.tabOnline">Online now</span> <b id="players-online-n">0</b></button>
+        <button id="tab-today" type="button" role="tab" aria-selected="false" data-i18n="online.tabToday">Today</button>
         <button id="tab-ranking" type="button" role="tab" aria-selected="false" data-i18n="online.tabRanking">Ranking</button>
       </div>
       <ol id="players-list" class="players-list"></ol>
+      <ol id="players-today" class="players-list hidden"></ol>
       <ol id="players-ranking" class="players-list hidden"></ol>
       <figure class="players-map">
         <canvas id="players-map"></canvas>
         <figcaption data-i18n="online.map">Where people are playing</figcaption>
       </figure>
+    </div>
+  </section>
+
+  <section id="advent" class="screen dim hidden" aria-labelledby="advent-title" data-keep-tab>
+    <div class="card snowcap wide advent-card">
+      <button id="btn-advent-close" class="players-close" type="button" aria-label="Close" data-i18n-aria="online.close">×</button>
+      <h2 id="advent-title" data-i18n="mode.adventTitle">Advent calendar</h2>
+      <p class="sub" data-i18n="advent.intro">A new night behind every door, until Christmas Eve.</p>
+      <div id="advent-grid" class="advent-grid"></div>
+      <p id="advent-msg" class="players-msg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="share" class="screen dim hidden" aria-labelledby="share-title" data-keep-tab>
+    <div class="card snowcap share-card">
+      <button id="btn-share-close" class="players-close" type="button" aria-label="Close" data-i18n-aria="online.close">×</button>
+      <h2 id="share-title" data-i18n="res.share">Share</h2>
+      <img id="share-img" class="share-img" alt="">
+      <p id="share-msg" class="players-msg" aria-live="polite"></p>
+      <div class="row">
+        <a id="btn-share-save" class="btn" download="boo-christmas.jpg" href="#" data-i18n="share.save">Save image</a>
+        <button id="btn-share-image" class="btn alt" type="button" data-i18n="share.copyImage">Copy image</button>
+        <button id="btn-share-text" class="btn alt" type="button" data-i18n="share.copyText">Copy text</button>
+        <a id="btn-share-wa" class="btn alt" target="_blank" rel="noopener" href="#">WhatsApp</a>
+      </div>
+      <p class="share-hint" data-i18n="share.hint">Post it on Instagram, send it on WhatsApp, brag a little.</p>
     </div>
   </section>
 

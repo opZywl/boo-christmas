@@ -30,6 +30,12 @@ export const times = (k) => '×' + num(k, 2);
 
 export const clock24 = () => lang !== 'en';
 
+export function dateLabel(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return lang === 'en' ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
 function remember(value) {
   try {
     localStorage.setItem(STORE, value);

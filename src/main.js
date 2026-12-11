@@ -18,7 +18,10 @@ import { AudioEngine } from './audio.js';
 import { UI } from './ui.js';
 import { Minimap } from './minimap.js';
 import { Input } from './input.js';
-import { list, num, onLang, setLang, t, times } from './i18n.js';
+import { dateLabel, list, num, onLang, setLang, t, times } from './i18n.js';
+import { Challenges, modeLabel } from './challenges.js';
+import { challengeFor, dayKey, fromUrl, linkTo, saveRecord, season } from './modes.js';
+import { canShareNatively, makeCard, nativeShare, SharePanel } from './share.js';
 import { Online } from './online.js';
 import { Players } from './players.js';
 import {
@@ -102,6 +105,14 @@ class Game {
     const q = new URLSearchParams(location.search);
     this.seed = (q.get('seed') || randomSeed()).slice(0, 40);
     this.night = Math.max(1, parseInt(q.get('night'), 10) || 1);
+    this.challenge = null;
+    this.run = null;
+    this.pending = fromUrl(location.search);
+    this.shareInfo = null;
+    this.shareCard = null;
+    this.shareSeq = 0;
+    this.shareReady = Promise.resolve();
+    this.shareView = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 40 };
     this.canvas = document.getElementById('game');
 
     // ---------------------------------------------------------- renderer
@@ -253,13 +264,18 @@ class Game {
       // moving on banks what tonight earned; having another go at the same night doesn't
       next: () => { this._bankReward(); this.startNight(this.night + 1); },
       retry: () => { this.score = this.scoreAtStart; this.prog = { ...this.progAtStart }; this.startNight(this.night); },
-      share: (e) => this.share(e.currentTarget),
+      share: () => this.share(),
       mute: () => this.toggleMute(),
       pause: () => this.togglePause(),
       boo: () => { this.audio.start(); this.input.events.boo = true; },
       wreath: () => { this.audio.start(); this.input.events.wreath = true; },
       sound: (kind) => this.audio.ui(kind),
       lang: (next) => setLang(next),
+      menu: () => {
+        const calendar = !!this.challenge && season().on && this.state === 'results';
+        this.toTitle();
+        if (calendar) this.challenges.open();
+      },
     });
     onLang(() => this._relabel());
     this.online = new Online(() => this._onlineSnapshot());
@@ -270,6 +286,16 @@ class Game {
       joined: () => this.online.changed(),
     });
     this.online.start();
+    this.challenges = new Challenges({ play: (ch) => this.startChallenge(ch), sound: (kind) => this.audio.ui(kind) });
+    this.sharePanel = new SharePanel({ sound: (kind) => this.audio.ui(kind) });
+    this._startLabel();
+    if (this.pending && this.pending.locked) {
+      const { key } = this.pending;
+      this.pending = null;
+      this._startLabel();
+      if (season().on) this.challenges.open(this.challenges.lockedMessage(key));
+    }
+    this.online.fetchChallenge(challengeFor().seed).then((board) => { if (board) this.challenges.setPlaying(board.players); });
     this.ui.setSeed(this._seedLabel());
     this.ui.setMuted(this.audio.muted);
 
@@ -374,6 +400,7 @@ class Game {
 
   _pauseInfo() {
     const P = this.world.params;
+    if (this.challenge) return t('pause.infoMode', { mode: modeLabel(this.challenge), biome: t('biome.' + P.biomeKey), weather: t('weather.' + P.weatherKey) });
     return t('pause.info', { n: this.night, biome: t('biome.' + P.biomeKey), weather: t('weather.' + P.weatherKey), progress: this._progText() });
   }
 
@@ -387,6 +414,8 @@ class Game {
     this.ui.relabel();
     this.ui.setSeed(this._seedLabel());
     if (this.state !== 'title') this.ui.setPauseInfo(this._pauseInfo());
+    this._startLabel();
+    this.challenges?.render();
   }
 
   // ============================================================ timers
@@ -411,7 +440,87 @@ class Game {
   start() {
     if (this.state !== 'title') return;
     this.audio.start();
-    this.startNight(this.night);
+    if (this.pending) this.startChallenge(this.pending);
+    else this.startNight(this.night);
+  }
+
+  startChallenge(ch) {
+    if (this.state === 'play' || this.state === 'finale') return;
+    this.pending = null;
+    if (!this.challenge) {
+      if (this.state === 'results') this._moveOn();
+      this.run = { seed: this.seed, night: this.night, score: this.score, prog: { ...this.prog } };
+    }
+    this.challenges.close();
+    this.challenge = ch;
+    this.seed = ch.seed;
+    this.score = 0;
+    this.prog = this._assumedProgress(ch.night);
+    this.worldFresh = false;
+    this.audio.start();
+    this.startNight(ch.night);
+  }
+
+  _moveOn() {
+    this._bankReward();
+    this.night += 1;
+    this.scoreAtStart = this.score;
+  }
+
+  toTitle() {
+    if (this.state === 'title') return;
+    if (this.challenge) {
+      const { seed, night, score, prog } = this.run || { seed: this.seed, night: 1, score: 0, prog: this._assumedProgress(1) };
+      Object.assign(this, { seed, night, score, prog, challenge: null, run: null });
+      this.worldFresh = false;
+    } else if (this.state === 'results') this._moveOn();
+    else {
+      this.score = this.scoreAtStart;
+      this.prog = { ...this.progAtStart };
+    }
+    this.timers.length = 0;
+    this.paused = false;
+    this.state = 'title';
+    this.shareInfo = null;
+    this.input.enabled = true;
+    this.input.take('boo');
+    this.garland.clear(true);
+    this.garland.enabled = false;
+    this.garland.bonus = 0;
+    this.humbugs.enabled = false;
+    this.humbugs.calm = true;
+    this.pickups.clear();
+    this.wreath.stop();
+    this.wreathHeld = false;
+    this.power = 0;
+    this.rush = 0;
+    this.guideOn = false;
+    if (this.ghost.hatState !== 'on') this.ghost.resetHat();
+    this.ui.showResults(null);
+    this.ui.showPause(false);
+    this.ui.showHUD(false);
+    this.ui.clearBanner();
+    this.ui.hint(null);
+    this.ui.setWreath(false);
+    this.ui.setPower(false);
+    this.ui.setBuffs(this.buffs = []);
+    this.ui.setHatArrow(null);
+    this.ui.setMarkers(this.markers.fill(null), this.camera);
+    this.ui.showTitle(true);
+    this.ui.setSeed(this._seedLabel());
+    this._startLabel();
+    this.challenges.render();
+    this.setCam('title', 1.6);
+    this.audio.setMode('title');
+    this.online?.changed();
+  }
+
+  _startLabel() {
+    const ch = this.pending;
+    const label = ch
+      ? ch.door ? t('title.playDoor', { n: ch.door }) : t('title.playDaily', { date: dateLabel(ch.key) })
+      : this.night > 1 ? t('title.continue', { n: this.night }) : t('title.start');
+    this.ui.setStartLabel(label, ch && ch.vs ? t('mode.beat', { score: num(ch.vs) }) : '');
   }
 
   planetName() {
@@ -482,7 +591,8 @@ class Game {
     this.ui.setClock(0, this.duration);
     this.audio.setMode('play');
     const P = W.params, carried = this.prog.len > CFG.garland.startLen || this.prog.speed > 1;
-    this.ui.banner(t('night.title', { n }), n === 1 ? t('night.first', { planet: this.planetName() }) : `${this.planetName()} · ${t('biome.' + P.biomeKey)} · ${t('weather.' + P.weatherKey)}`);
+    if (this.challenge) this.ui.banner(modeLabel(this.challenge), `${this.planetName()} · ${t('biome.' + P.biomeKey)} · ${t('weather.' + P.weatherKey)}`);
+    else this.ui.banner(t('night.title', { n }), n === 1 ? t('night.first', { planet: this.planetName() }) : `${this.planetName()} · ${t('biome.' + P.biomeKey)} · ${t('weather.' + P.weatherKey)}`);
     this.ui.setPauseInfo(this._pauseInfo());
     // after night one: what the weather will do tonight, and what you've brought with you
     const brief = [];
@@ -494,7 +604,7 @@ class Game {
     }
     if (n > 1 && brief.length) this.after(1.6, () => { if (this.state === 'play') this.ui.hint(brief.join(' '), 8); });
     this.guideOn = false;
-    if (n === 1 && !this.seen.loop) {
+    if ((n === 1 || this.challenge) && !this.seen.loop) {
       this.after(2.6, () => { if (!this.seen.loop) this.ui.hint(t('hint.firstLoop'), 9); });
       this._placeGuide();
     }
@@ -590,8 +700,13 @@ class Game {
     if (rw.len > 0) bits.push(t('res.keepLen', { m: rw.len }));
     if (rw.speed > 0) bits.push(t('res.keepSpeed', { pct: Math.round(rw.speed * 100) }));
     const keep = bits.length ? t('res.keep', { n: this.night + 1, bits: bits.join(t('res.and')) }) : stars ? '' : t('res.earnStar');
-    const isBest = this.score > this.best;
-    if (isBest) {
+    const ch = this.challenge;
+    const record = ch ? saveRecord(ch.key, { score: Math.round(this.score), stars }) : null;
+    const day = 86400000;
+    const live = !ch || ch.key === dayKey() || ch.key === dayKey(new Date(Date.now() - day));
+    const vs = ch && ch.vs ? t(this.score > ch.vs ? 'mode.beaten' : 'mode.notBeaten', { score: num(ch.vs) }) : '';
+    const isBest = ch ? record.isBest : this.score > this.best;
+    if (isBest && !ch) {
       this.best = this.score;
       try { localStorage.setItem('boomas.best', String(this.best)); } catch (_) { /* ignore */ }
     }
@@ -608,29 +723,111 @@ class Game {
     this.ui.showResults({
       title: copy[0], sub: copy[1], win, spirit, stars, night: this.night,
       loops: this.stats.loops, biggest: this.stats.biggest, wrapped: this.stats.wrapped, live: this.stats.live,
-      timeLeft: this.timeLeft, score: this.score, best: this.best, isBest, keep,
+      timeLeft: this.timeLeft, score: this.score, best: this.best, isBest: isBest && (!ch || !record.first), keep: ch ? vs : keep,
+      mode: ch ? modeLabel(ch) : '', challenge: !!ch,
+      bestText: ch ? t(ch.key === dayKey() ? 'res.bestDaily' : 'res.bestDoor', { score: num(record.score) }) : '',
+      menu: ch && season().on ? 'res.calendar' : 'res.menu',
     });
+    this._prepareShare(copy[0], stars, spirit);
     const notes = {
       ok: ['online.sent', true], unranked: ['online.unranked', false], not_joined: ['online.notJoined', false],
       error: ['online.sendFailed', false], too_fast: ['online.tooFast', false], night_mismatch: ['online.notSeen', false],
+      closed: ['mode.closed', false], not_open: ['online.rejected', false],
     };
-    const shown = (status) => { const [key, good] = notes[status] || ['online.rejected', false]; this.ui.setOnlineNote(t(key), good); };
+    const shown = (status) => {
+      const [key, good] = notes[status] || ['online.rejected', false];
+      this.ui.setOnlineNote(t(key), good, status === 'not_joined' ? () => this.players.open() : null);
+    };
     this.ui.setOnlineNote('', true);
+    this.ui.setShareNote('');
+    if (!live) { shown('closed'); return; }
     if (!this.online.joined) shown('not_joined');
     else if (!this.online.ranked) shown('unranked');
     this.online
-      .submit({ score: Math.max(0, Math.round(this.score)), night: this.night, stars, spirit: Math.round(spirit * 100), wrapped: this.stats.wrapped, loops: this.stats.loops, seed: this.seed })
-      .then((status) => { if (this.state === 'results') shown(status); });
+      .submit({ score: Math.max(0, Math.round(this.score)), night: this.night, stars, spirit: Math.round(spirit * 100), wrapped: this.stats.wrapped, loops: this.stats.loops, seed: this.seed }, ch ? 'challenge' : 'score')
+      .then(({ status, rank, players }) => {
+        if (this.state !== 'results' || ch !== this.challenge) return;
+        if (status === 'ok' && ch && rank > 0) this.ui.setOnlineNote(t('mode.rank', { rank, total: players }), true);
+        else shown(status);
+      });
   }
 
-  share(btn) {
-    const r = this.lastResult;
-    if (!r) return;
-    const url = `${location.origin}${location.pathname}?seed=${encodeURIComponent(this.seed)}`;
-    const text = t('share.text', { n: r.night, seed: this.seed, pct: Math.round(r.spirit * 100), stars: '⭐'.repeat(r.stars) || '🪨', score: num(r.score), wrapped: r.wrapped, url });
-    const done = () => { btn.textContent = t('res.copied'); setTimeout(() => (btn.textContent = t('res.share')), 1400); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => window.prompt(t('res.copyPrompt'), text));
-    else window.prompt(t('res.copyPrompt'), text);
+  _prepareShare(title, stars, spirit) {
+    const ch = this.challenge;
+    const score = Math.max(0, Math.round(this.score));
+    const url = ch ? linkTo(ch, score) : `${location.origin}${location.pathname}?seed=${encodeURIComponent(this.seed)}`;
+    const row = '⭐'.repeat(stars) || '🪨';
+    const pct = Math.round(spirit * 100);
+    const text = ch
+      ? t('share.daily', { date: dateLabel(ch.key), score: num(score), stars: row, url })
+      : t('share.text', { n: this.night, seed: this.seed, pct, stars: row, score: num(score), wrapped: this.stats.wrapped, url });
+    const mode = ch ? modeLabel(ch) : t('night.title', { n: this.night });
+    this.shareInfo = {
+      text, url, name: ch ? ch.seed : `noite-${this.night}`,
+      card: {
+        mode, title, stars, score: num(score), pts: t('share.pts'), cta: t('share.cta'), by: t('share.by'), link: 'opzywl.github.io/boo-christmas',
+        stats: t('share.stats', { pct, wrapped: this.stats.wrapped }),
+      },
+    };
+    const seq = ++this.shareSeq;
+    if (this.shareCard) URL.revokeObjectURL(this.shareCard.url);
+    this.shareCard = null;
+    this.shareReady = new Promise((done) => {
+      this.after(0.9, () => {
+        if (seq !== this.shareSeq || this.state !== 'results') { done(); return; }
+        makeCard((w, h) => this._portrait(w, h), this.shareInfo.card)
+          .then((card) => {
+            if (seq !== this.shareSeq) { URL.revokeObjectURL(card.url); return; }
+            this.shareCard = card;
+            this.sharePanel.update(card);
+          })
+          .catch(() => { this.shareCard = null; })
+          .finally(done);
+      });
+    });
+  }
+
+  _portrait(w, h) {
+    const { renderer, camera } = this;
+    const { mode, blend } = this.cam;
+    if (mode !== 'finale' || blend < 1) { this.render(); return this.canvas; }
+    const keep = { fov: camera.fov, pos: camera.position.clone(), quat: camera.quaternion.clone() };
+    try {
+      renderer.setPixelRatio(1);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      this.final.uniforms.uAspect.value = w / h;
+      const want = this._desired(this.shareView);
+      camera.position.copy(want.pos);
+      camera.up.copy(want.up);
+      camera.fov = want.fov;
+      camera.updateProjectionMatrix();
+      camera.lookAt(want.target);
+      camera.updateMatrixWorld();
+      this.render();
+      const shot = document.createElement('canvas');
+      shot.width = w;
+      shot.height = h;
+      shot.getContext('2d').drawImage(this.canvas, 0, 0, w, h);
+      return shot;
+    } finally {
+      camera.position.copy(keep.pos);
+      camera.quaternion.copy(keep.quat);
+      camera.fov = keep.fov;
+      this.resize();
+      camera.updateMatrixWorld();
+      this.render();
+    }
+  }
+
+  async share() {
+    const info = this.shareInfo;
+    if (!info) return;
+    if (!canShareNatively()) { this.sharePanel.open(this.shareCard, info); return; }
+    if (!this.shareCard) await Promise.race([this.shareReady, new Promise((done) => { setTimeout(done, 900); })]);
+    const status = await nativeShare(this.shareCard, info.text);
+    if (status === 'ios') this.ui.setShareNote(t('share.iosCopied'));
+    else if (status === 'failed') this.sharePanel.open(this.shareCard, info);
   }
 
   // ============================================================ the BOO

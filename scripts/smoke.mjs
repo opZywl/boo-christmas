@@ -23,6 +23,17 @@ const BOARD = {
   ],
 };
 
+const TODAY = '2026-12-11';
+const CHALLENGE = {
+  players: 7,
+  leaderboard: [
+    { tag: 'aaaaaaaaaa', nick: 'Noelle', github: 'octocat', avatar: 'https://avatars.githubusercontent.com/u/583231?v=4', country: 'BR', score: 9000, night: 3, stars: 3, online: true },
+    { tag: 'dddddddddd', nick: 'Yule', github: null, avatar: null, country: 'US', score: 7000, night: 3, stars: 2, online: false },
+    { tag: 'cccccccccc', nick: 'Ginger', github: null, avatar: null, country: 'PT', score: 4000, night: 3, stars: 1, online: false },
+  ],
+};
+const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (all, key) => (key in vars ? String(vars[key]) : all));
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = join(root, 'test-results');
 const port = Number(process.env.SMOKE_PORT) || 8123;
@@ -111,7 +122,7 @@ async function smoke(browser, target) {
     expect(got.html === want && got.saved === want, `${when}: expected language ${want}, got ${JSON.stringify(got)}`);
   };
   const plain = (html) => html.replace(/<[^>]+>/g, '');
-  const api = { board: 0, presence: [], score: [] };
+  const api = { board: 0, presence: [], score: [], challenge: [] };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
   const json = (route, data) => route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(data) });
   await page.route('https://lucas-lima.xyz/api/v1/boo/**', (route) => {
@@ -130,11 +141,17 @@ async function smoke(browser, target) {
       api.score.push(req.postDataJSON());
       return json(route, { status: 'ok' });
     }
+    if (path.endsWith('/challenge')) {
+      if (req.method() === 'GET') return json(route, { seed: new URL(req.url()).searchParams.get('seed'), ...CHALLENGE });
+      api.challenge.push(req.postDataJSON());
+      return json(route, { status: 'ok', rank: 1, players: 8 });
+    }
     return route.fulfill({ status: 404, headers: cors, body: '{}' });
   });
   await page.route('https://avatars.githubusercontent.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
 
   try {
+    await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00`));
     await page.goto(`${base}?manual&seed=ci-smoke&lang=en`, { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => window.boo || /couldn.t/.test(document.getElementById('fade')?.textContent || ''), null, { timeout: 60000 });
     expect(await page.evaluate(() => !!window.boo), `the game did not start: ${(await page.textContent('#fade'))?.trim()}`);
@@ -158,6 +175,9 @@ async function smoke(browser, target) {
     expect(joinedAs.nick === 'Smoke Test' && joinedAs.github === 'opZywl' && joinedAs.state === 'title', `players: join sent ${JSON.stringify(joinedAs)}`);
     await page.click('#tab-ranking');
     expect((await page.locator('#players-ranking li').count()) === BOARD.leaderboard.length, 'players: the ranking should list the leaderboard');
+    await page.click('#tab-today');
+    await page.waitForFunction((want) => document.querySelectorAll('#players-today li').length === want, CHALLENGE.leaderboard.length, { timeout: 5000 });
+    await page.click('#tab-ranking');
     const mapInk = await page.evaluate(() => {
       const c = document.getElementById('players-map');
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -177,6 +197,55 @@ async function smoke(browser, target) {
     await expectText('#title .tagline', plain(PT['title.tagline']), 'title in Portuguese');
     expect((await page.title()) === PT['doc.title'], `title in Portuguese: document title is "${await page.title()}"`);
     await shot('1b-title-pt');
+
+    await expectText('#daily-title', fill(PT['mode.todayDoor'], { n: 11 }), 'title on December 11');
+    await page.waitForFunction((want) => document.getElementById('daily-sub').textContent === want, fill(PT['mode.playing'], { n: CHALLENGE.players }), { timeout: 5000 });
+    await page.click('#btn-advent');
+    await page.waitForSelector('#advent:not(.hidden)', { timeout: 5000 });
+    const doors = await page.evaluate(() => [document.querySelectorAll('.door.open').length, document.querySelectorAll('.door.locked').length]);
+    expect(doors[0] === 11 && doors[1] === 13, `calendar on December 11: expected 11 open and 13 locked doors, got ${doors.join(' and ')}`);
+    await page.click('.door[data-door="12"]', { force: true });
+    await expectText('#advent-msg', fill(PT['advent.locked'], { n: 12, date: '12/12' }), 'calendar: a door of the future');
+    expect((await game()).state === 'title', 'calendar: a locked door must not start a night');
+    await shot('1c-advent');
+
+    await page.click('.door[data-door="3"]');
+    await page.evaluate(() => window.boo.step(3));
+    const door = await page.evaluate(() => ({ state: window.boo.game.state, night: window.boo.game.night, seed: window.boo.game.seed, score: window.boo.game.score }));
+    expect(door.state === 'play' && door.night === 2 && door.seed === 'daily-2026-12-03', `door 3: ${JSON.stringify(door)}`);
+    await expectText('#banner h3', fill(PT['mode.advent'], { n: 3 }), 'door 3 in Portuguese');
+    await page.evaluate(() => {
+      window.boo.light(1);
+      window.boo.step(9);
+    });
+    await page.waitForSelector('#results:not(.hidden)', { timeout: 10000 });
+    await expectText('#res-mode', fill(PT['mode.advent'], { n: 3 }), 'door 3 results');
+    await expectText('#btn-menu', PT['res.calendar'], 'door 3 results');
+    expect(await page.isHidden('#btn-next'), 'door 3 results: there is no next night in a challenge');
+    expect(api.challenge.length === 0 && api.score.length === 0, 'online: a past door sent a score');
+    await page.evaluate(() => window.boo.step(1.5));
+    await page.waitForFunction(() => window.boo.game.shareCard, null, { timeout: 30000 });
+    await page.click('#btn-share');
+    await page.waitForSelector('#share:not(.hidden)', { timeout: 5000 });
+    const picture = await page.evaluate(async () => {
+      const img = document.getElementById('share-img');
+      await img.decode();
+      return { size: `${img.naturalWidth}x${img.naturalHeight}`, kb: Math.round(window.boo.game.shareCard.blob.size / 1024), text: window.boo.game.shareInfo.text };
+    });
+    expect(picture.size === '1080x1920' && picture.kb > 60, `share: the picture is ${picture.size}, ${picture.kb} kB`);
+    expect(picture.text.includes('03/12') && picture.text.includes('?daily=2026-12-03&vs='), `share: the text reads "${picture.text}"`);
+    await shot('1d-share');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#share', { state: 'hidden', timeout: 5000 });
+    await page.click('#btn-menu');
+    await page.waitForSelector('#advent:not(.hidden)', { timeout: 5000 });
+    expect((await text('.door[data-door="3"] .door-stars')) === '★★★', 'calendar: door 3 should show the 3 stars it earned');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#advent', { state: 'hidden', timeout: 5000 });
+    await page.evaluate(() => window.boo.step(2));
+    const back = await page.evaluate(() => ({ state: window.boo.game.state, night: window.boo.game.night, seed: window.boo.game.seed }));
+    expect(back.state === 'title' && back.night === 1 && back.seed === 'ci-smoke', `back on the title after a door: ${JSON.stringify(back)}`);
+    await expectText('#btn-start', PT['title.start'], 'title after a door');
 
     await page.click('#btn-start', { force: true });
     await page.evaluate(() => window.boo.step(3));
@@ -226,6 +295,11 @@ async function smoke(browser, target) {
     now = await game();
     expect(now.state === 'play' && now.night === 2, `after resuming: expected night 2 in play, got ${JSON.stringify(now)}`);
     await shot('5-night-2');
+
+    await page.goto(`${base}?manual&lang=en&daily=${TODAY}&vs=5000`, { waitUntil: 'load', timeout: 60000 });
+    await page.waitForFunction(() => window.boo, null, { timeout: 60000 });
+    await expectText('#btn-start', fill(EN['title.playDoor'], { n: 11 }), 'a shared link');
+    await expectText('#title-note', fill(EN['mode.beat'], { score: '5,000' }), 'a shared link');
 
     expect(!errors.length, `the page reported problems:\n    ${errors.join('\n    ')}`);
     console.log(`smoke ${name}: ok  (title ${titleColours} colours, night ${playColours} colours)  ${base}`);

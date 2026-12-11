@@ -1,4 +1,5 @@
 import { num, onLang, t } from './i18n.js';
+import { challengeFor } from './modes.js';
 import { GITHUB_PATTERN } from './online.js';
 import { drawWorld } from './worldmap.js';
 
@@ -63,6 +64,8 @@ export class Players {
     $('btn-players-close').addEventListener('click', () => this.close());
     $('tab-online').addEventListener('click', () => this.show('online'));
     $('tab-ranking').addEventListener('click', () => this.show('ranking'));
+    $('tab-today').addEventListener('click', () => this.show('today'));
+    this.today = null;
     this.screen.addEventListener('pointerdown', (e) => { if (e.target === this.screen) this.close(); });
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -123,7 +126,14 @@ export class Players {
 
   show(tab) {
     this.tab = tab;
+    if (tab === 'today') this.loadToday();
     this.render();
+  }
+
+  async loadToday() {
+    const board = await this.online.fetchChallenge(challengeFor().seed);
+    if (board) this.today = board;
+    if (this.isOpen) this.render();
   }
 
   async join() {
@@ -188,6 +198,13 @@ export class Players {
     if (!o.available) list.replaceChildren(el('li', 'empty', t('online.offline')));
     else if (!count) list.replaceChildren(el('li', 'empty', t('online.empty')));
     else if (o.joined && o.players.every((p) => p.tag === o.tag)) list.appendChild(el('li', 'empty', t('online.alone')));
+    $('tab-today').classList.toggle('on', this.tab === 'today');
+    $('tab-today').setAttribute('aria-selected', String(this.tab === 'today'));
+    const today = $('players-today');
+    today.classList.toggle('hidden', this.tab !== 'today');
+    const board = this.today && this.today.seed === challengeFor().seed ? this.today.leaderboard : [];
+    today.replaceChildren(...board.map((p, i) => this.row({ ...p, won: p.stars }, i + 1)));
+    if (!board.length) today.replaceChildren(el('li', 'empty', t('online.todayEmpty')));
     ranking.replaceChildren(...o.leaderboard.map((p, i) => this.row(p, i + 1)));
     if (!o.leaderboard.length) ranking.replaceChildren(el('li', 'empty', t(o.available ? 'online.rankEmpty' : 'online.offline')));
     this.drawMap();

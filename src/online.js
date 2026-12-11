@@ -119,6 +119,17 @@ export class Online {
     }
   }
 
+  async fetchChallenge(seed) {
+    try {
+      const res = await this._request(`challenge?seed=${encodeURIComponent(seed)}`, { method: 'GET' });
+      if (!res.ok) return null;
+      const list = Array.isArray(res.data.leaderboard) ? res.data.leaderboard : [];
+      return { seed, players: res.data.players || list.length, leaderboard: list };
+    } catch {
+      return null;
+    }
+  }
+
   async beat(force = false, at = null) {
     if (!force && this.submitting) await this.submitting;
     if (!this.joined || (!force && (!this.available || document.hidden))) return { ok: false, error: 'skipped' };
@@ -171,10 +182,10 @@ export class Online {
     return res;
   }
 
-  async submit(result) {
-    if (!this.joined) return 'not_joined';
-    if (!this.ranked) return 'unranked';
-    const run = this._submit(result, this.snapshot());
+  async submit(result, path = 'score') {
+    if (!this.joined) return { status: 'not_joined' };
+    if (!this.ranked) return { status: 'unranked' };
+    const run = this._submit(result, this.snapshot(), path);
     this.submitting = run;
     try {
       return await run;
@@ -183,15 +194,17 @@ export class Online {
     }
   }
 
-  async _submit(result, at) {
+  async _submit(result, at, path) {
     await this.beat(true, at);
     const body = JSON.stringify({ id: this.id, ...result });
+    let data = {};
     let status = 'error';
     for (let attempt = 0; attempt < SUBMIT_TRIES; attempt++) {
       if (attempt) await new Promise((done) => setTimeout(done, SUBMIT_BACKOFF_MS * attempt));
       try {
-        const res = await this._request('score', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
-        status = res.data.status || (res.ok ? 'ok' : 'error');
+        const res = await this._request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+        data = res.data;
+        status = data.status || (res.ok ? 'ok' : 'error');
         if (res.ok || (res.status !== 429 && res.status < 500)) break;
       } catch {
         status = 'error';
@@ -201,6 +214,6 @@ export class Online {
       this.available = true;
       await this.fetchBoard(true);
     }
-    return status;
+    return { ...data, status };
   }
 }
