@@ -21,6 +21,8 @@ src/sky.js        aurora, estrelas, lua, atmosfera, neve caindo
 src/audio.js      música sintetizada + efeitos sonoros
 src/ui.js         HUD / menus / indicadores na borda da tela
 src/input.js      teclado, ponteiro, toque, controle
+src/screens.js    qual menu está na frente: foco, e andar por ele com o teclado ou o controle
+src/view.js       o tamanho da janela e as áreas seguras do celular
 src/strings.js    todo texto que o jogador vê, em inglês e em português do Brasil
 src/i18n.js       o idioma: t(), formato dos números, os botões EN / PT
 src/modes.js      o desafio do dia e o calendário do Advento: datas, sementes, links, estrelas salvas

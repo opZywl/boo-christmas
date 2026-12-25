@@ -27,7 +27,7 @@ Clique [aqui](docs/pt-BR/PLAYING.md) para ver os controles, as regras e todos os
 - **Compartilhe a sua noite:** no celular, o botão abre o menu de compartilhar do próprio aparelho com uma imagem do resultado, pronta para o WhatsApp ou o Instagram.
 - **Planetas compartilháveis:** coloque `?seed=qualquercoisa` no endereço e um amigo joga exatamente no mesmo mundo.
 - **Sem arquivos de imagem ou de áudio:** o mundo, as texturas, a música e os efeitos sonoros são todos gerados em código.
-- **Jogue online:** escolha um nick (e seu GitHub, se quiser) e aperte `Tab` para ver quem está jogando agora, o ranking e um mapa de onde todo mundo está.
+- **Jogue online:** escolha um nick (e seu GitHub, se quiser) e aperte `Tab` durante a noite para ver quem está jogando agora, o ranking e um mapa de onde todo mundo está.
 - **Português e inglês:** troque pelos botões EN / PT na tela inicial ou no menu de pausa.
 - **Mouse, teclado, controle ou toque.**
 

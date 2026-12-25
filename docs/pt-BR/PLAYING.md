@@ -20,17 +20,18 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 
 ## Controles
 
-| | Mouse e teclado | Tela de toque |
-|---|---|---|
-| **Flutuar** | O Boo vai na direção do mouse: quanto mais longe do meio da tela, mais rápido. `WASD`, as setas e controles também funcionam. | O analógico no canto inferior esquerdo, ou arraste em qualquer outro lugar para ir na direção do dedo. |
-| **BOO!** | `Espaço` ou clique | Toque, com qualquer polegar |
-| **Usar a guirlanda** | `E` ou o botão dela | O botão dela |
-| **Pausar** | `Esc` | O botão de pausa |
-| **Mudo** | `M` | O botão do alto-falante |
-| **Globo grande** | `G`, ou clique no globo | Toque no globo |
-| **Esconder o HUD** | `H` | |
-| **Jogadores online** | `Tab` (`Esc` fecha) | O botão ● online, ou Jogadores online no menu de pausa |
-| **Idioma** | Os botões EN / PT na tela inicial ou no menu de pausa | Os mesmos botões |
+| | Mouse e teclado | Tela de toque | Controle |
+|---|---|---|---|
+| **Flutuar** | O Boo vai na direção do mouse: quanto mais longe do meio da tela, mais rápido. `WASD` e as setas também funcionam. | O analógico no canto inferior esquerdo, ou arraste em qualquer outro lugar para ir na direção do dedo. | Analógico esquerdo ou direcional |
+| **BOO!** | `Espaço` ou clique | Toque, com qualquer polegar | `A` ou `B` |
+| **Usar a guirlanda** | `E` ou o botão dela | O botão dela | `X` ou `Y` |
+| **Pausar** | `Esc` | O botão de pausa | `Start` |
+| **Menus** | Mouse, ou `Tab` e as setas para andar e `Enter` para apertar | Toque | Analógico ou direcional para andar, `A` para apertar, `B` para voltar |
+| **Mudo** | `M` | O botão do alto-falante | |
+| **Globo grande** | `G`, ou clique no globo | Toque no globo | |
+| **Esconder o HUD** | `H` durante a noite | | |
+| **Jogadores online** | `Tab` durante a noite (`Esc` fecha), ou o botão ● online | O botão ● online, ou Jogadores online no menu de pausa | Jogadores online no menu de pausa |
+| **Idioma** | Os botões EN / PT na tela inicial ou no menu de pausa | Os mesmos botões | Os mesmos botões |
 
 ## As regras
 
@@ -70,7 +71,7 @@ você parou.
 
 ## Jogando online
 
-Clique em **● online** na tela inicial, ou aperte `Tab` a qualquer momento, para abrir o painel de jogadores:
+Clique em **● online** na tela inicial, ou aperte `Tab` durante a noite, para abrir o painel de jogadores:
 
 - **Entre** com um nick e, se quiser, seu usuário do GitHub: seu avatar e um link para o seu perfil aparecem ao lado do
   nick.

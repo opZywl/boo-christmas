@@ -21,6 +21,8 @@ src/sky.js        aurora, stars, moon, atmosphere, snowfall
 src/audio.js      synthesised music + sound effects
 src/ui.js         HUD / menus / screen-edge pointers
 src/input.js      keyboard, pointer, touch, gamepad
+src/screens.js    which menu is on top: focus, and moving around it with a keyboard or gamepad
+src/view.js       the size of the window and the phone's safe areas
 src/strings.js    every text the player sees, in English and Brazilian Portuguese
 src/i18n.js       the language: t(), number formats, the EN / PT buttons
 src/modes.js      the day's challenge and the Advent calendar: dates, seeds, links, saved stars

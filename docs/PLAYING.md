@@ -17,17 +17,18 @@ to a harder night.
 
 ## Controls
 
-| | Mouse and keyboard | Touch screen |
-|---|---|---|
-| **Float** | Boo heads for the mouse: the further the pointer is from the middle of the screen, the faster he goes. `WASD`, the arrow keys and gamepads work too. | The thumb-stick at the bottom left, or drag anywhere else to steer toward your finger. |
-| **BOO!** | `Space` or click | Tap, with either thumb |
-| **Use a wreath** | `E` or its button | Its button |
-| **Pause** | `Esc` | The pause button |
-| **Mute** | `M` | The speaker button |
-| **Big globe** | `G`, or click the globe | Tap the globe |
-| **Hide the HUD** | `H` | |
-| **Players online** | `Tab` (`Esc` closes it) | The ● online button, or Players online in the pause menu |
-| **Language** | The EN / PT buttons on the title screen or in the pause menu | The same buttons |
+| | Mouse and keyboard | Touch screen | Gamepad |
+|---|---|---|---|
+| **Float** | Boo heads for the mouse: the further the pointer is from the middle of the screen, the faster he goes. `WASD` and the arrow keys work too. | The thumb-stick at the bottom left, or drag anywhere else to steer toward your finger. | Left stick or d-pad |
+| **BOO!** | `Space` or click | Tap, with either thumb | `A` or `B` |
+| **Use a wreath** | `E` or its button | Its button | `X` or `Y` |
+| **Pause** | `Esc` | The pause button | `Start` |
+| **Menus** | Mouse, or `Tab` and the arrow keys to move and `Enter` to press | Tap | Stick or d-pad to move, `A` to press, `B` to go back |
+| **Mute** | `M` | The speaker button | |
+| **Big globe** | `G`, or click the globe | Tap the globe | |
+| **Hide the HUD** | `H` during a night | | |
+| **Players online** | `Tab` during a night (`Esc` closes it), or the ● online button | The ● online button, or Players online in the pause menu | Players online in the pause menu |
+| **Language** | The EN / PT buttons on the title screen or in the pause menu | The same buttons | The same buttons |
 
 The game speaks English and Brazilian Portuguese. On the first visit it follows the browser's language, then it
 remembers the one you pick.
@@ -70,7 +71,7 @@ carries on from where you left it.
 
 ## Playing online
 
-Click **● online** on the title screen, or press `Tab` anywhere, to open the players panel:
+Click **● online** on the title screen, or press `Tab` during a night, to open the players panel:
 
 - **Join** with a nickname and, if you like, your GitHub user: your avatar and a link to your profile show up next to
   your nick.
