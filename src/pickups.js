@@ -87,11 +87,15 @@ export class Pickups {
     for (const k of KINDS) { this.meshes[k].visible = false; scene.add(this.meshes[k]); }
     this.nextT = CFG.pickup.first;
     this.rate = 1; // < 1 = they come more often (clear skies)
+    this.dice = Math.random;
+    this.hold = false;
     this.bag = [];
   }
 
-  reset(night = 1, rate = 1) {
+  reset(night = 1, rate = 1, dice = Math.random) {
     this.item.state = 'none';
+    this.dice = dice;
+    this.hold = false;
     this.rate = rate;
     this.nextT = CFG.pickup.first * rate;
     // night one hands them out in a fixed order, so you meet each in turn; after that it's a lucky dip
@@ -101,7 +105,7 @@ export class Pickups {
 
   _shuffled() {
     const a = KINDS.slice();
-    for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    for (let i = a.length - 1; i > 0; i--) { const j = (this.dice() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
 
@@ -118,7 +122,7 @@ export class Pickups {
   spawn(kind) {
     const G = this.game, g = G.ghost, W = G.world, s = this.item;
     s.kind = kind;
-    const n = offsetOnSphere(g.p, g.u, g.right, Math.random() * TAU, (13 + Math.random() * 7) / CFG.R);
+    const n = offsetOnSphere(g.p, g.u, g.right, this.dice() * TAU, (13 + this.dice() * 7) / CFG.R);
     s.n.copy(n);
     W.surface(n, 1.5, s.to);
     s.from.copy(s.to).addScaledVector(n, 44).addScaledVector(g.u, 22).addScaledVector(g.right, (Math.random() - 0.5) * 30);
@@ -137,7 +141,7 @@ export class Pickups {
   update(dt, time, playing) {
     const G = this.game, g = G.ghost, W = G.world, fx = G.fx, s = this.item;
     const P = PICKUP[s.kind];
-    if (playing && s.state === 'none') {
+    if (playing && !this.hold && s.state === 'none') {
       this.nextT -= dt;
       if (this.nextT <= 0) {
         const k = this._nextKind();
@@ -167,7 +171,7 @@ export class Pickups {
       if (Math.random() < dt * 16) fx.twinkle(_v.copy(s.pos).addScaledVector(s.n, Math.random() * 3), P.glow, 0.35, 0.8, _v2.copy(s.n).multiplyScalar(2.5));
       if (playing && Math.acos(clamp(g.p.dot(s.n), -1, 1)) * CFG.R < 2.2) {
         s.state = 'none';
-        this.nextT = CFG.pickup.every * this.rate * (0.85 + Math.random() * 0.4);
+        this.nextT = CFG.pickup.every * this.rate * (0.85 + this.dice() * 0.4);
         G.onPickup(s);
       } else if (s.t > CFG.pickup.linger) {
         s.state = 'none';

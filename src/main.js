@@ -22,6 +22,9 @@ import { dateLabel, list, num, onLang, setLang, t, times } from './i18n.js';
 import { Challenges, modeLabel } from './challenges.js';
 import { dayKey, fromUrl, linkTo, saveRecord, season } from './modes.js';
 import { canShareNatively, makeCard, nativeShare, SharePanel } from './share.js';
+import { Goals } from './goals.js';
+import { buzz, buzzOn, canBuzz, toggleBuzz } from './haptics.js';
+import { clearRun, loadRun, loadSeen, saveRun, saveSeen } from './journey.js';
 import { Online } from './online.js';
 import { Players } from './players.js';
 import { Screens } from './screens.js';
@@ -49,14 +52,18 @@ const STREAK_TIME = 7;
 // chewing Humbugs, the power-up, presents, groups of dark things, and single stragglers.
 // (More slots than will ever show at once: the UI rolls pointers that lie the same way into one,
 // and caps how many groups it shows.)
-const SLOT = { bug: 0, bugN: 4, pick: 4, gift: 5, giftN: 3, group: 8, groupN: 6, bulb: 14, bulbN: 6, mark: 20 };
-const MARKER_SLOTS = 21;
+const SLOT = { bug: 0, bugN: 4, pick: 4, gift: 5, giftN: 3, group: 8, groupN: 6, bulb: 14, bulbN: 6, mark: 20, goal: 21, king: 22, hole: 23 };
+const MARKER_SLOTS = 24;
 const QUALITY = { min: 0.55, step: 0.15, window: 2.2, slow: 1 / 43, good: 1 / 52, gain: 0.9, tries: 2, wait: 6, maxWait: 90 };
 const PAUSED_FRAME = 0.1;
 const TITLE_BOO = 0.34;
 const TITLE_SINK = 0.1;
 const CONTEXT_PATIENCE_MS = 5000;
 const GOLD_PRESENT = 4; // the yellow one with the red ribbon
+const GOAL_CHECK = 0.25;
+const NEARLY = 8;
+const HEARTS = ['', '♥', '♥♥', '♥♥♥'];
+const freshStats = () => ({ loops: 0, biggest: 0, wrapped: 0, presents: 0, hats: 0, live: 0, bestMul: 1, plugged: 0, bestStreak: 0, circles: 0, packs: 0, king: 0 });
 
 const FinalShader = {
   name: 'BooFinal',
@@ -110,8 +117,12 @@ function randomSeed() {
 class Game {
   constructor() {
     const q = new URLSearchParams(location.search);
-    this.seed = (q.get('seed') || randomSeed()).slice(0, 40);
-    this.night = Math.max(1, parseInt(q.get('night'), 10) || 1);
+    const asked = (q.get('seed') || '').slice(0, 40);
+    const run = ['night', 'manual', 'autopilot'].some((key) => q.has(key)) ? null : loadRun();
+    const saved = run && (!asked || asked === run.seed) ? run : null;
+    this.keeps = !q.has('night') && !q.has('manual') && !q.has('autopilot') && (!run || !!saved);
+    this.seed = saved ? saved.seed : asked || randomSeed();
+    this.night = saved ? saved.night : Math.max(1, parseInt(q.get('night'), 10) || 1);
     this.challenge = null;
     this.run = null;
     this.pending = fromUrl(location.search);
@@ -196,8 +207,8 @@ class Game {
     this.time = 0;
     this.elapsed = 0;
     this.duration = CFG.night.duration;
-    this.score = 0;
-    this.scoreAtStart = 0;
+    this.score = saved ? saved.score : 0;
+    this.scoreAtStart = this.score;
     this.streak = 0;
     this.streakT = 0;
     this.booCool = 0;
@@ -207,8 +218,10 @@ class Game {
     this.retired = null;
     this.dirty = true;
     this.idle = 0;
-    this.seen = {};
-    this.stats = { loops: 0, biggest: 0, wrapped: 0, presents: 0, hats: 0, live: 0, bestMul: 1 };
+    this.seen = q.has('manual') ? {} : loadSeen();
+    this.stats = freshStats();
+    this.goals = new Goals();
+    this._freshNight();
     this.shockT = 1;
     this.flash = 0;
     this.trailT = 0;
@@ -235,7 +248,6 @@ class Game {
     this.guide.frustumCulled = false;
     this.guide.visible = false;
     scene.add(this.guide);
-    this.guideOn = false;
 
     // power-ups (pickups.js is the thing lying in the snow; what it does once grabbed is below)
     this.pickups = new Pickups(scene, this);
@@ -251,9 +263,9 @@ class Game {
     this.rush = 0; // sugar rush: seconds left
     this.buffs = [];
     // what carries over from night to night: a longer string, a faster ghost
-    this.prog = this._assumedProgress(this.night);
+    this.prog = saved ? saved.prog : this._assumedProgress(this.night);
     this.progAtStart = { ...this.prog };
-    this.reward = { len: 0, speed: 0 };
+    this.reward = { len: 0, speed: 0, wreath: false };
     this.pingT = 0;
     this.markers = new Array(MARKER_SLOTS).fill(null);
     this.markPool = Array.from({ length: MARKER_SLOTS }, () => ({ pos: new THREE.Vector3(), kind: '', pin: false, edge: true, p: 0, n: 0 }));
@@ -290,6 +302,8 @@ class Game {
       wreath: () => { this.audio.start(); this.input.events.wreath = true; },
       sound: (kind) => this.audio.ui(kind),
       lang: (next) => setLang(next),
+      fresh: () => this._newJourney(),
+      buzz: () => this.ui.setBuzz(canBuzz, toggleBuzz()),
       menu: () => {
         const calendar = !!this.challenge && season().on && this.state === 'results';
         this.toTitle();
@@ -317,6 +331,7 @@ class Game {
     }
     this.ui.setSeed(this._seedLabel());
     this.ui.setMuted(this.audio.muted);
+    this.ui.setBuzz(canBuzz, buzzOn());
 
     // browsers only let audio begin from inside a real user gesture
     const wake = () => this.audio.start();
@@ -328,6 +343,7 @@ class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'play' && !this.paused) this.togglePause(true);
     });
+    window.addEventListener('pagehide', () => this._remember());
     this._watchContext();
 
     // first frame, then lift the curtain
@@ -368,6 +384,24 @@ class Game {
       this.dirty = true;
       this.ui.notice('');
     });
+  }
+
+  _freshNight() {
+    this.treeReady = false;
+    this.ending = false;
+    this.crowned = false;
+    this.kingCame = false;
+    this.bonus = 0;
+    this.goalT = 0;
+    this.tellGoals = false;
+    this.guideOn = false;
+    this.guideFor = '';
+    this.guideT = 0;
+    this.guideEnd = 0;
+  }
+
+  _remember() {
+    if (!this.manual) saveSeen(this.seen);
   }
 
   // ============================================================ sizing
@@ -483,11 +517,16 @@ class Game {
     const gained = Math.max(0, this.garland.maxLen - pr.len);
     const len = Math.min(P.maxStartLen - pr.len, Math.round(gained * P.keep) + stars * P.lenPerStar);
     const speed = Math.min(P.maxSpeed - pr.speed, stars * P.speedPerStar);
-    return { len: Math.max(0, len), speed: Math.max(0, +speed.toFixed(3)) };
+    return { len: Math.max(0, len), speed: Math.max(0, +speed.toFixed(3)), wreath: !this.challenge && this.goals.all };
+  }
+
+  _nextProgress() {
+    const from = this.progAtStart, won = this.reward;
+    return { len: from.len + won.len, speed: +(from.speed + won.speed).toFixed(3), wreath: won.wreath };
   }
 
   _bankReward() {
-    this.prog = { len: this.progAtStart.len + this.reward.len, speed: +(this.progAtStart.speed + this.reward.speed).toFixed(3) };
+    this.prog = this._nextProgress();
   }
 
   _progText(pr = this.prog) {
@@ -515,6 +554,8 @@ class Game {
     this.ui.relabel();
     this.ui.setSeed(this._seedLabel());
     if (this.state !== 'title') this.ui.setPauseInfo(this._pauseInfo());
+    this.ui.setGoals(this.goals.list);
+    this.ui.setBuzz(canBuzz, buzzOn());
     this._startLabel();
     this.challenges?.render();
   }
@@ -570,6 +611,17 @@ class Game {
     this.scoreAtStart = this.score;
   }
 
+  _newJourney() {
+    if (this.state !== 'title' || this.pending) return;
+    clearRun();
+    this.keeps = true;
+    Object.assign(this, { seen: {}, seed: randomSeed(), night: 1, score: 0, scoreAtStart: 0, prog: this._assumedProgress(1), worldFresh: false });
+    this._remember();
+    this.ui.setSeed(this._seedLabel());
+    this._startLabel();
+    this.online?.changed();
+  }
+
   toTitle() {
     if (this.state === 'title') return;
     if (this.challenge) {
@@ -600,7 +652,8 @@ class Game {
     this.wreathHeld = false;
     this.power = 0;
     this.rush = 0;
-    this.guideOn = false;
+    this._freshNight();
+    this.world.great.call = false;
     if (this.ghost.hatState !== 'on') this.ghost.resetHat();
     this.ui.showResults(null);
     this.ui.showPause(false);
@@ -627,7 +680,7 @@ class Game {
       ? ch.door ? t('title.playDoor', { n: ch.door }) : t('title.playDaily', { date: dateLabel(ch.key) })
       : this.night > 1 ? t('title.continue', { n: this.night }) : t('title.start');
     const note = ch && ch.vs ? t('mode.beat', { score: num(ch.vs) }) : this.lockedKey ? t('mode.locked', { date: dateLabel(this.lockedKey) }) : '';
-    this.ui.setStartLabel(label, note);
+    this.ui.setStartLabel(label, note, !ch && !note && this.night > 1 ? this.night : 0);
     this.titleView.stale = true;
   }
 
@@ -677,9 +730,12 @@ class Game {
     this.booCool = 0;
     this.streak = 0;
     this.streakT = 0;
-    this.pickups.reset(n, W.params.weather.pickups);
+    const dice = new RNG(`${this.seed}:pickups:${n}`);
+    this.pickups.reset(n, W.params.weather.pickups, W.params.classic ? Math.random : () => dice.next());
     this.wreath.stop();
-    this.wreathHeld = false;
+    this.wreathHeld = !!this.prog.wreath && !this.challenge;
+    this.wreathGood = false;
+    this.wreathScanT = 0;
     this.ui.setWreath(false);
     this.power = 0;
     this.rush = 0;
@@ -688,12 +744,16 @@ class Game {
     this.ui.setBuffs(this.buffs = []);
     this.markers.fill(null);
     this.progAtStart = { ...this.prog };
-    this.reward = { len: 0, speed: 0 };
+    this.reward = { len: 0, speed: 0, wreath: false };
+    this._freshNight();
+    W.great.call = false;
     this.warned = false;
     this.lastTick = -1;
     this.won = false;
     this.apTarget = null;
-    this.stats = { loops: 0, biggest: 0, wrapped: 0, presents: 0, hats: 0, live: 0, bestMul: 1 };
+    this.stats = freshStats();
+    this.goals.reset(W, !W.params.classic && (n > 1 || !!this.challenge));
+    this.ui.setGoals(this.goals.list);
     this.scoreAtStart = this.score;
     this.state = 'play';
     this.paused = false;
@@ -719,7 +779,11 @@ class Game {
     const note = t('weatherNote.' + P.weatherKey);
     if (note) brief.push(`<b>${t('weather.' + P.weatherKey)}</b>: ${note}.`);
     const mark = W.landmark && !P.classic ? W.landmark.kind : '';
-    if (mark && !this.seen['mark_' + mark]) {
+    if (P.boss && !this.seen.king) {
+      this.seen.king = true;
+      brief.length = 0;
+      brief.push(t('king.hint'));
+    } else if (mark && !this.seen['mark_' + mark]) {
       this.seen['mark_' + mark] = true;
       brief.length = 0;
       brief.push(t('mark.hint.' + mark));
@@ -728,12 +792,18 @@ class Game {
       const pct = Math.round((this.prog.speed - 1) * 100);
       brief.push(t('night.carry', { m: Math.round(this.prog.len), speed: pct > 0 ? t('night.carrySpeed', { pct }) : '' }));
     }
+    if (this.wreathHeld) brief.push(t('night.wreath'));
     if (n > 1 && brief.length) this.after(1.6, () => { if (this.state === 'play') this.ui.hint(brief.join(' '), 8); });
-    this.guideOn = false;
+    this.tellGoals = this.goals.list.length > 0 && !this.ui.goalsInView();
     if ((n === 1 || this.challenge) && !this.seen.loop) {
       this.after(2.6, () => { if (!this.seen.loop) this.ui.hint(t('hint.firstLoop'), 9); });
       this._placeGuide();
+      this.humbugs.hold = this.pickups.hold = n === 1 && !P.classic;
     }
+  }
+
+  _hinting() {
+    return this.ui.hintEl.classList.contains('on');
   }
 
   togglePause(force) {
@@ -753,9 +823,11 @@ class Game {
 
   finish(win) {
     if (this.state !== 'play') return;
-    const W = this.world;
+    const W = this.world, classic = W.params.classic, R = CFG.rules;
+    this._checkGoals(true);
     this.state = 'finale';
     this.won = win;
+    W.great.call = false;
     this.input.enabled = false;
     this.garland.clear(true);
     this.garland.enabled = false;
@@ -781,7 +853,8 @@ class Game {
     }
     this.timeLeft = Math.max(0, this.duration - this.elapsed);
     const spirit = W.spirit;
-    this.score += Math.round(spirit * 100) * 20 + (win ? Math.ceil(this.timeLeft) * 25 : 0);
+    if (win && !classic) this.bonus = Math.min(R.winMax, R.win + R.winNight * this.night) + Math.ceil(this.timeLeft) * R.spare + (this.crowned ? 0 : R.byHand);
+    this.score += Math.round(spirit * 100) * 20 + (win && classic ? Math.ceil(this.timeLeft) * 25 : this.bonus);
     this.cam.orbit = Math.atan2(this.ghost.p.z, this.ghost.p.x);
     this.setCam('finale', 3.4);
     this.audio.setMode('finale');
@@ -791,7 +864,8 @@ class Game {
       this.after(0.9, () => this._goldenWave());
       this.flash = 0.55;
       this.audio.fanfare();
-      this.ui.banner(t('banner.saved'), t('banner.savedSub'), true);
+      buzz([60, 60, 60, 60, 200]);
+      this.ui.banner(t('banner.saved'), t(classic || this.crowned ? 'banner.savedSub' : 'banner.byHand', { n: num(R.byHand) }), true);
       this.humbugs.list.slice().forEach((b, i) => this.after(0.4 + i * 0.16, () => this._wrapBug(b, i, 1, 1, true)));
       for (let i = 0; i < 20; i++) this.after(0.7 + i * 0.33 + Math.random() * 0.2, () => this._firework(2.6));
       this.after(1.2, () => this.audio.toll(0, 0.22));
@@ -832,12 +906,18 @@ class Game {
     const W = this.world, win = this.won, spirit = W.spirit;
     const stars = win ? 3 : spirit >= 0.75 ? 2 : spirit >= 0.4 ? 1 : 0;
     const pct = Math.round(spirit * 100);
-    const copy = [t('res.title' + stars), t('res.sub' + stars, { pct, planet: this.planetName() })];
+    const far = stars === 2 && !W.params.classic && W.lightables.length - W.litCount > NEARLY;
+    const copy = [t('res.title' + stars), t(far ? 'res.sub2far' : 'res.sub' + stars, { pct, planet: this.planetName(), ready: Math.round(CFG.rules.ready * 100) })];
     this.reward = this._reward(stars);
     const rw = this.reward, bits = [];
     if (rw.len > 0) bits.push(t('res.keepLen', { m: rw.len }));
     if (rw.speed > 0) bits.push(t('res.keepSpeed', { pct: Math.round(rw.speed * 100) }));
-    const keep = bits.length ? t('res.keep', { n: this.night + 1, bits: bits.join(t('res.and')) }) : stars ? '' : t('res.earnStar');
+    if (rw.wreath) bits.push(t('res.keepWreath'));
+    const last = bits.length > 2 ? bits.pop() : '';
+    const got = last ? bits.join(', ') + t('res.and') + last : bits.join(t('res.and'));
+    const keep = got ? t('res.keep', { n: this.night + 1, bits: got }) : stars ? '' : t('res.earnStar');
+    if (!this.challenge && this.keeps && this.online.ranked) saveRun({ seed: this.seed, night: this.night + 1, score: this.score, prog: this._nextProgress() });
+    this._remember();
     const ch = this.challenge;
     const record = ch ? saveRecord(ch.key, { score: Math.round(this.score), stars }) : null;
     const day = 86400000;
@@ -861,7 +941,7 @@ class Game {
     this.ui.showResults({
       title: copy[0], sub: copy[1], win, spirit, stars, night: this.night,
       loops: this.stats.loops, biggest: this.stats.biggest, wrapped: this.stats.wrapped, live: this.stats.live,
-      timeLeft: this.timeLeft, score: this.score, best: this.best, isBest: isBest && (!ch || !record.first), keep: ch ? vs : keep,
+      bonus: this.bonus, timeLeft: this.timeLeft, score: this.score, best: this.best, isBest: isBest && (!ch || !record.first), keep: ch ? vs : keep,
       mode: ch ? modeLabel(ch) : '', challenge: !!ch,
       bestText: ch ? t(ch.door ? 'res.bestDoor' : ch.key === dayKey() ? 'res.bestDaily' : 'res.bestChallenge', { score: num(record.score) }) : '',
       menu: ch && season().on ? 'res.calendar' : 'res.menu',
@@ -994,6 +1074,7 @@ class Game {
     g.boo();
     this.audio.boo();
     this.ui.booFired();
+    buzz(25);
     this.after(0.09, () => {
       const n = g.p.clone();
       const rad = CFG.boo.radius;
@@ -1045,9 +1126,14 @@ class Game {
     if (area < CFG.garland.minArea) { this.audio.fizzle(); return; }
 
     const inside = (n) => n.dot(c) > 0.2 && gnomonic(n, c, e1, e2, _p2) && pointInPoly(_p2.x, _p2.y, plane);
+    const rules = !W.params.classic;
+    const crown = rules && this.treeReady && !this.ending && inside(W.pole);
     const lights = W.lightables.filter((o) => !o.lit && inside(o.n));
-    const bugs = this.humbugs.select(inside);
-    const count = lights.length + bugs.length;
+    const caught = this.humbugs.select(inside);
+    const slipped = caught.filter((b) => this.humbugs.slips(b));
+    const bugs = caught.filter((b) => !slipped.includes(b));
+    const holes = rules ? W.burrows.filter((h) => !h.closed && inside(h.n)) : [];
+    const count = lights.length + bugs.length + holes.length;
     const center = W.surface(c, 2.4);
 
     // was that the wreath's ring? A perfect circle uses the wreath up; any other loop just lays a
@@ -1058,11 +1144,15 @@ class Game {
       if (perfect) this.wreath.stop(); else this._anchorWreath();
     }
 
+    for (const b of slipped) this._slip(b, c, inside);
+    if (crown) this._crown();
     if (count === 0) {
-      const already = W.lightables.some((o) => o.lit && inside(o.n));
-      this.fx.fill(pts, plane, W, [0.14, 0.22, 0.5]);
+      this.fx.fill(pts, plane, W, crown ? [1.15, 0.8, 0.3] : [0.14, 0.22, 0.5]);
+      if (crown) this.audio.loopClose(NEARLY);
+      if (crown || slipped.length) return;
       this.audio.fizzle();
-      this.ui.popup(center, t(already ? 'pop.already' : 'pop.nothing'), 'note', 1.3);
+      if (rules && inside(W.pole)) this.ui.popup(center, t('pop.treeSoon', { pct: Math.round(this._treeNeed() * 100) }), 'note', 1.8);
+      else this.ui.popup(center, t(W.lightables.some((o) => o.lit && inside(o.n)) ? 'pop.already' : 'pop.nothing'), 'note', 1.3);
       return;
     }
 
@@ -1083,9 +1173,17 @@ class Game {
     this.stats.biggest = Math.max(this.stats.biggest, count);
     this.stats.live += live.length;
     this.stats.bestMul = Math.max(this.stats.bestMul, count * mul);
+    this.stats.bestStreak = Math.max(this.stats.bestStreak, this.streak);
+    if (perfect) this.stats.circles++;
+    if (bugs.length > 1) this.stats.packs++;
+    buzz(Math.min(12 + 6 * count, 60));
     if (!this.seen.loop) {
       this.seen.loop = true;
       this.ui.hint(t('hint.lovely'), 6);
+      if (rules) {
+        this.humbugs.spawnT = Math.min(this.humbugs.spawnT, 6);
+        this.pickups.nextT = Math.min(this.pickups.nextT, 14);
+      }
     }
 
     this.fx.fill(pts, plane, W, count >= 6 ? [1.15, 0.45, 0.8] : count >= 3 ? [1.05, 0.7, 0.22] : [0.7, 0.55, 0.3]);
@@ -1095,7 +1193,7 @@ class Game {
 
     // light things one after another, rippling out from where the loop was closed
     const origin = pts[0];
-    const targets = [...lights.map((o) => ({ o, n: o.n })), ...bugs.map((b) => ({ b, n: b.n }))];
+    const targets = [...lights.map((o) => ({ o, n: o.n })), ...bugs.map((b) => ({ b, n: b.n })), ...holes.map((h) => ({ h, n: h.n }))];
     targets.sort((a, b) => b.n.dot(origin) - a.n.dot(origin));
     targets.forEach((t, i) => {
       const isLive = !!t.b && live.includes(t.b);
@@ -1103,6 +1201,7 @@ class Game {
       this.after(0.07 + i * 0.075, () => {
         this.lighting--;
         if (t.o) this._lightUp(t.o, i, count, mul);
+        else if (t.h) this._plug(t.h, count, mul);
         else this._wrapBug(t.b, i, count, mul, false, isLive);
       });
     });
@@ -1122,17 +1221,44 @@ class Game {
     }
   }
 
+  _slip(b, c, inside) {
+    this.ui.popup(_v.copy(b.group.position).addScaledVector(b.n, 2.4), t('pop.boing'), 'bah', 1.4);
+    this.audio.pop(5);
+    this.fx.snowPuff(b.group.position, b.n, 7, 2.6, 0.8);
+    this.humbugs.leap(b, c, inside);
+    if (this.seen.hopper) return;
+    this.seen.hopper = true;
+    this.ui.hint(t('hint.hopper'), 8);
+  }
+
+  _plug(hole, mult, streakMul) {
+    const W = this.world, R = CFG.rules;
+    if (hole.closed) return;
+    W.plug(hole);
+    this.stats.plugged++;
+    const pos = W.surface(hole.n, 1.2);
+    this.addScore(Math.round(R.hole * mult * streakMul), pos);
+    this.ui.popup(pos.clone().addScaledVector(hole.n, 2.2), t('pop.plugged'), 'live', 1.6);
+    this.garland.maxLen = Math.min(CFG.garland.maxLen, this.garland.maxLen + R.holeLen);
+    this.ui.setLights(this.garland.maxLen + this.garland.bonus);
+    this.audio.wrap();
+    this.fx.burst(pos, hole.n, 26, [[4, 1.6, 6], [6, 4.5, 1], [5, 5, 5]], { speed: 7.5, life: 0.8, size: 0.4 });
+    this.fx.ring(hole.n, W, [0.9, 0.45, 1.6], 0.6, 6, 0.6, 0.3);
+    this.fx.snowPuff(pos, hole.n, 9, 2.8, 0.9);
+  }
+
   _lightUp(o, i, mult, streakMul) {
     const W = this.world;
     if (!W.setLit(o, true)) return;
-    this.addScore(Math.round(100 * mult * streakMul), o.top);
+    this.addScore(Math.round(100 * mult * streakMul * (o.scored && !W.params.classic ? CFG.rules.relight : 1)), o.top);
+    o.scored = true;
     this.audio.ding(i);
     const mark = o.type === 'landmark', big = o.big || o.type === 'house';
     this.fx.burst(o.top, o.n, mark ? 70 : big ? 24 : 14, CFG.bulbColors, { speed: mark ? 11 : 6.5, life: mark ? 1.3 : 0.8, size: mark ? 0.5 : 0.36 });
     const c = W.poolC[o.pool], k = 1.4 / Math.max(c[0], c[1], c[2]);
     this.fx.ring(o.n, W, o.type === 'snowman' ? [0.5, 0.85, 1.5] : [c[0] * k, c[1] * k, c[2] * k], 0.5, mark ? 15 : big ? 6.5 : 4.2, mark ? 0.9 : 0.55, 0.3);
     if (o.type === 'tree') this.fx.snowPuff(o.top, o.n, 5, 2.4, 0.8);
-    if (mark) this._landmarkGift(o);
+    if (mark && !this.ending) this._landmarkGift(o);
     if (o.type === 'snowman' && !this.seen.snowman) {
       this.seen.snowman = true;
       this.ui.hint(t('hint.snowman'), 6);
@@ -1147,6 +1273,7 @@ class Game {
     this.flash = 0.35;
     if (o.used) return;
     o.used = true;
+    buzz([20, 40, 60]);
     if (o.kind === 'clocktower') {
       this.elapsed = Math.max(0, this.elapsed - L.clock);
       this.warned = this.warned && this.duration - this.elapsed <= 30;
@@ -1158,7 +1285,63 @@ class Game {
     this.after(1.2, () => { if (this.state === 'play') this.ui.popup(g.headWorld(_v, 3.4), t('mark.gift.' + o.kind), 'combo', 2.4); });
   }
 
+  _summonKing() {
+    this.kingCame = true;
+    const b = this.humbugs.summon();
+    if (!b) return;
+    this.ui.banner(t('king.wakes'), t('king.wakesSub'));
+    this.audio.toll(0, 0.28);
+    this.audio.bah();
+    this.fx.addShake(0.8);
+    this.flash = 0.25;
+    buzz([40, 50, 40, 50, 120]);
+    this._checkTree();
+  }
+
+  _hitKing(b, mul, live) {
+    const K = CFG.king, W = this.world, H = this.humbugs;
+    if (b.state === 'wrapped') return;
+    const pos = b.group.position.clone().addScaledVector(b.n, 2.6), n = b.n.clone();
+    const down = H.strike(b, live ? 2 : 1);
+    this.fx.addShake(0.6);
+    this.fx.burst(pos, n, 40, [[6, 4.5, 1], [4, 1.6, 6], [5, 5, 5]], { speed: 9, life: 0.9, size: 0.45, spread: 1.4 });
+    this.audio.wrap();
+    this.audio.bonus(3 - b.hearts);
+    if (!down) {
+      this.addScore(Math.round(K.hit * mul), pos);
+      this.ui.popup(pos.clone().addScaledVector(n, 1.8), `${t('king.hit')}<small>${HEARTS[b.hearts]}</small>`, 'combo king', 1.7);
+      const gang = Math.min(K.gang, W.night / K.every);
+      for (let i = 0; i < gang; i++) this.after(0.5 + i * 0.6, () => { if (this.state === 'play' && !this.ending) H.spawn(); });
+      return;
+    }
+    H.wrap(b);
+    this.stats.wrapped++;
+    this.stats.king++;
+    this.flash = 0.4;
+    this.addScore(K.score, pos);
+    this.after(0.26, () => { this.presents.spawn(pos, n, 0, GOLD_PRESENT, true).len = K.gift; });
+    W.burrows.filter((h) => !h.closed).forEach((h, i) => this.after(0.5 + i * 0.22, () => {
+      if (h.closed) return;
+      W.plug(h);
+      this.stats.plugged++;
+      this.audio.pop(i);
+      this.fx.burst(W.surface(h.n, 1.2), h.n, 20, [[4, 1.6, 6], [6, 4.5, 1]], { speed: 7, life: 0.8, size: 0.4 });
+    }));
+    b.eaten.filter((o) => !o.lit).forEach((o, i) => {
+      this.lighting++;
+      this.after(0.8 + i * 0.09, () => {
+        this.lighting--;
+        this._lightUp(o, i, 1, 1);
+      });
+    });
+    this.ui.banner(t('king.down'), t('king.downSub'));
+    this.audio.starPower();
+    buzz([40, 40, 40, 40, 160]);
+    this._checkTree();
+  }
+
   _wrapBug(b, i, mult, streakMul, quiet = false, live = false) {
+    if (b.kind === 'king' && !quiet) { this._hitKing(b, mult * streakMul, live); return; }
     if (!this.humbugs.wrap(b)) return;
     this.stats.wrapped++;
     const pos = b.group.position.clone().addScaledVector(b.n, 0.6);
@@ -1184,7 +1367,83 @@ class Game {
 
   _spiritChanged() {
     this.ui.setSpirit(this.world.spirit);
+    this._checkTree();
     if (this.state === 'play' && this.world.litCount >= this.world.lightables.length) this.finish(true);
+  }
+
+  _treeNeed() {
+    return this.humbugs.king ? CFG.rules.readyKing : CFG.rules.ready;
+  }
+
+  _checkTree() {
+    const W = this.world, R = CFG.rules;
+    if (this.state !== 'play' || this.ending || W.params.classic || W.litCount >= W.lightables.length) return;
+    const ready = W.spirit >= this._treeNeed() - (this.treeReady ? R.slack : 0);
+    if (ready === this.treeReady) return;
+    this.treeReady = ready;
+    W.great.call = ready;
+    this.guideOn = ready;
+    this.guideFor = ready ? 'tree' : '';
+    this.guideT = 0;
+    if (!ready) { this.ui.hint(t('hint.treeLost'), 5); return; }
+    this._ringAt(W.pole, R.treeRing);
+    this.audio.starPower();
+    buzz([30, 50, 30]);
+    this.fx.ring(W.pole, W, [1.6, 1.2, 0.4], 1, 24, 1.3, 0.16);
+    this.ui.hint(t('hint.treeReady'), 9);
+  }
+
+  _crown() {
+    const W = this.world;
+    this.ending = this.crowned = true;
+    this.treeReady = false;
+    this.guideOn = false;
+    W.great.call = false;
+    W.great.starTarget = 1;
+    this.humbugs.calm = true;
+    this.humbugs.enabled = false;
+    this.flash = 0.5;
+    this.fx.addShake(0.6);
+    this.fx.ring(W.pole, W, [1.8, 1.4, 0.5], 1, 60, 2.2, 0.12);
+    this.audio.tier(4);
+    this.ui.hint(null);
+    this.ui.banner(t('tree.crown'));
+    const dark = W.lightables.filter((o) => !o.lit).sort((a, b) => b.n.dot(W.pole) - a.n.dot(W.pole));
+    const span = clamp(dark.length * 0.14, 0.6, 2.2);
+    dark.forEach((o, i) => {
+      this.lighting++;
+      this.after(0.35 + (i / dark.length) * span, () => {
+        this.lighting--;
+        this._lightUp(o, i, 1, 1);
+      });
+    });
+    this.after(span + 1.2, () => { if (this.ending) this.finish(true); });
+  }
+
+  _checkGoals(end = false) {
+    const fresh = this.goals.check(this, end), R = CFG.rules;
+    this.ui.setGoals(this.goals.list);
+    fresh.forEach((goal, i) => {
+      this.addScore(R.goal, null);
+      if (end) return;
+      this.after(0.9 + i * 1.4, () => {
+        if (this.state !== 'play') return;
+        this.audio.bonus(3);
+        buzz([20, 40, 20]);
+        this.ui.popup(this.ghost.headWorld(_v, 3), `${t('goal.done')}<small>${this.ui.goalText(goal)} · +${num(R.goal)}</small>`, 'combo wish', 2.4);
+        if (this.goals.all && !this.challenge) this.ui.hint(t('goal.all'), 7);
+      });
+    });
+  }
+
+  _nearHole() {
+    const g = this.ghost, reach = Math.cos(CFG.rules.holeMark / CFG.R);
+    let best = null, bd = reach;
+    for (const h of this.world.burrows) {
+      const d = h.closed ? -2 : h.n.dot(g.p);
+      if (d > bd) { bd = d; best = h; }
+    }
+    return best;
   }
 
   onBreak(bulbs) {
@@ -1225,8 +1484,55 @@ class Game {
     this.fx.burst(_v, b.n, 1, [6, 3.5, 0.6], { speed: 3, life: 0.35, size: 0.2, gravity: 8 });
   }
 
-  onUnlit(o) {
+  onShove(b) {
+    this.ui.popup(_v.copy(b.group.position).addScaledVector(b.n, 2), t('pop.clang'), 'bah', 1.3);
+    this.audio.splat();
+    this.fx.snowPuff(b.group.position, b.n, 6, 2.6, 0.7);
+    if (this.seen.shell) return;
+    this.seen.shell = true;
+    this.ui.hint(t('hint.shell'), 8);
+  }
+
+  onDaze(b) {
+    this.audio.flip();
+    this.ui.popup(_v.copy(b.group.position).addScaledVector(b.n, 1 + b.size), t('pop.dizzy'), 'note', 1.3);
+    this.fx.snowPuff(b.group.position, b.n, 6, 2.6, 0.8);
+  }
+
+  onDizzy(b) {
+    const a = this.time * 5 + b.id;
+    anyTangent(b.n, _v2).applyAxisAngle(b.n, a);
+    _v.copy(b.group.position).addScaledVector(b.n, 1.15 * b.size + 0.3).addScaledVector(_v2, 0.55 * b.size);
+    this.fx.twinkle(_v, [6, 4.6, 1.2], 0.34, 0.45, null, 0);
+  }
+
+  onDig(b) {
+    const W = this.world, hole = W.burrows.find((h) => h.closed);
+    if (!hole) return;
+    W.unplug(hole);
+    const pos = W.surface(hole.n, 1.4);
+    this.audio.bah();
+    this.fx.snowPuff(pos, hole.n, 12, 3.4, 1, [0.3, 0.29, 0.36]);
+    this.ui.popup(b.n.dot(this.ghost.p) > hole.n.dot(this.ghost.p) ? _v.copy(b.group.position).addScaledVector(b.n, 3.4) : pos, t('pop.dug'), 'bah', 1.8);
+  }
+
+  _splash(o, b) {
+    if (b.kind === 'king') b.eaten.push(o);
+    if (b.kind !== 'shell' && (b.kind !== 'king' || this.night <= CFG.king.every)) return;
+    let next = null, bd = Math.cos(CFG.rules.splash / CFG.R);
+    for (const x of this.world.lightables) {
+      const d = x === o || !x.lit || x.claimed || x.anim < 1 ? -2 : x.n.dot(o.n);
+      if (d > bd) { bd = d; next = x; }
+    }
+    if (!next) return;
+    this.world.setLit(next, false);
+    b.eaten?.push(next);
+    this.fx.snowPuff(next.top, next.n, 6, 1.6, 0.9, [0.28, 0.28, 0.38]);
+  }
+
+  onUnlit(o, b) {
     this.world.setLit(o, false);
+    this._splash(o, b);
     this.audio.unlight();
     this.ui.popup(o.top, t('pop.lightsOut'), 'sad', 1.4);
     this.ui.lost();
@@ -1248,6 +1554,7 @@ class Game {
 
   onSnip(b, pos) {
     this.audio.snip();
+    buzz(20);
     this.ui.popup(pos, t('pop.snip'), 'sad', 1.1);
     this.fx.burst(pos, _n.copy(pos).normalize(), 12, [6, 5, 2], { speed: 5, life: 0.5, size: 0.3 });
     if (!this.seen.snip) {
@@ -1267,6 +1574,7 @@ class Game {
       this.garland.clear(true);
       this.wreath.stop(); // no string, no circle
       this.audio.hatOff();
+      buzz([40, 40, 90]);
       this.fx.addShake(0.75);
       this.fx.burst(g.pos, g.p, 22, [[6, 1, 1], [5, 5, 5]], { speed: 7, life: 0.6, size: 0.36 });
       this.ui.popup(g.headWorld(_v, 2.1), t('pop.myHat'), 'sad', 1.5);
@@ -1318,7 +1626,7 @@ class Game {
     const g = this.ghost;
     this.stats.presents++;
     const before = this.garland.maxLen;
-    this.garland.maxLen = Math.min(CFG.garland.maxLen, before + CFG.garland.perPresent * (p.gold ? 2 : 1));
+    this.garland.maxLen = Math.min(CFG.garland.maxLen, before + (p.len || CFG.garland.perPresent * (p.gold ? 2 : 1)));
     this.addScore(p.gold ? 150 : 50, null);
     this.audio.present();
     this.fx.burst(g.pos, g.p, 14, PRESENT_GLOW[p.ci], { speed: 6, life: 0.6, size: 0.36 });
@@ -1366,23 +1674,44 @@ class Game {
     }
   }
 
-  /** Paint the tutorial ring round the grove nearest the start. */
+  /** Paint the tutorial ring round a grove or a village not far from the start. */
   _placeGuide() {
-    const W = this.world;
-    let first = null, bd = -2;
-    for (const o of W.lightables) if (o.type === 'tree' && o.n.dot(W.start) > bd) { bd = o.n.dot(W.start); first = o; }
-    if (!first) return;
-    const group = W.lightables.filter((o) => o.n.dot(first.n) > Math.cos(6 / CFG.R));
+    const W = this.world, G = CFG.guide;
+    let pick1 = null, top = -Infinity;
+    for (const cl of W.clusters) {
+      if (cl.members.length < 3) continue;
+      const spot = this._circle(cl.members), away = Math.acos(clamp(spot.c.dot(W.start), -1, 1)) * CFG.R;
+      const worth = cl.members.length - away / 6;
+      if (spot.r > G.max || away > G.far || worth <= top) continue;
+      top = worth;
+      pick1 = spot;
+    }
+    if (!pick1) {
+      let first = null, bd = -2;
+      for (const o of W.lightables) if (o.type === 'tree' && o.n.dot(W.start) > bd) { bd = o.n.dot(W.start); first = o; }
+      if (!first) return;
+      pick1 = this._circle(W.lightables.filter((o) => o.n.dot(first.n) > Math.cos(6 / CFG.R)));
+    }
+    this._ringAt(pick1.c, Math.min(G.max, pick1.r)); // must stay loopable with the starting length of string
+    this.guideOn = true;
+    this.guideFor = 'loop';
+    this.guideT = 0;
+    this.guideEnd = this.night === 1 && !this.challenge ? G.last : 45;
+  }
+
+  _circle(group) {
     const c = new THREE.Vector3();
     for (const o of group) c.add(o.n);
     c.normalize();
     let r = 0;
     for (const o of group) r = Math.max(r, Math.acos(clamp(o.n.dot(c), -1, 1)) * CFG.R);
-    r = Math.min(8.2, r + 2.6); // must stay loopable with the starting length of string
-    W.surface(c, 0.2, this.guide.position);
+    return { c, r: r + 2.6 };
+  }
+
+  _ringAt(c, r) {
+    this.world.surface(c, 0.2, this.guide.position);
     quatFromUpYaw(c, 0, this.guide.quaternion);
     this.guide.scale.setScalar(r);
-    this.guideOn = true;
   }
 
   // ============================================================ power-ups
@@ -1440,6 +1769,7 @@ class Game {
     let w = 0;
     for (const o of this.world.lightables) if (!o.lit && o.n.dot(c) > cosA) w++;
     for (const b of this.humbugs.list) if (b.state !== 'wrapped' && b.n.dot(c) > cosA) w += plain ? 1 : 2;
+    if (!this.world.params.classic) for (const h of this.world.burrows) if (!h.closed && h.n.dot(c) > cosA) w++;
     return w;
   }
 
@@ -1559,13 +1889,18 @@ class Game {
       const chewing = this.humbugs.list.filter((b) => b.state === 'gnaw' && b.target).sort((a, b) => b.t - a.t);
       for (const b of chewing) {
         if (k >= SLOT.bugN) break;
-        this._mark(SLOT.bug + k++, b.target.top, 'bug', true, true, clamp(b.t / CFG.humbug.gnawTime));
+        this._mark(SLOT.bug + k++, b.target.top, 'bug', true, true, clamp(b.t / b.bite));
       }
       // a power-up waiting to be grabbed, with how long it will wait
       const it = this.pickups.item;
       if (it.state === 'idle') this._mark(SLOT.pick, it.pos, it.kind, false, true, 1 - it.t / CFG.pickup.linger);
       const mark = W.landmark;
       if (mark && !mark.lit && !W.params.classic) this._mark(SLOT.mark, mark.top, 'mark', false, true);
+      if (this.guideOn) this._mark(SLOT.goal, this.guide.position, this.guideFor === 'tree' ? 'tree' : 'ring', false, true);
+      const king = this.humbugs.king;
+      if (king && king.state !== 'emerge') this._mark(SLOT.king, _v.copy(king.group.position).addScaledVector(king.n, 3.2), 'king', true, true, king.hearts / CFG.king.hearts);
+      const hole = W.params.classic || this.ending ? null : this._nearHole();
+      if (hole) this._mark(SLOT.hole, W.surface(hole.n, 1.2, _v), 'hole', true, false);
       // presents lying in the snow
       k = 0;
       for (const p of this.presents.list) {
@@ -1621,17 +1956,22 @@ class Game {
       tangentToward(g.p, _v, _dir);
       return _p2.set(_dir.dot(g.right), _dir.dot(g.u));
     }
+    if (this.treeReady) return this._orbit(W.pole, 7.2);
     if (!this.apTarget || this.apTarget.lit) {
       let best = null, bd = -2;
       for (const o of W.lightables) if (!o.lit && o.n.dot(g.p) > bd) { bd = o.n.dot(g.p); best = o; }
       this.apTarget = best;
     }
     if (!this.apTarget) return ZERO2;
-    const c = this.apTarget.n;
+    return this._orbit(this.apTarget.n, 4.6);
+  }
+
+  _orbit(c, r) {
+    const g = this.ghost;
     const d = Math.acos(clamp(g.p.dot(c), -1, 1)) * CFG.R;
     tangentToward(g.p, c, _dir);
     _v.crossVectors(g.p, _dir); // sideways: orbit the target
-    const radial = clamp((d - 4.6) / 2.5, -1, 1);
+    const radial = clamp((d - r) / 2.5, -1, 1);
     _dir.multiplyScalar(radial).addScaledVector(_v, 1 - Math.abs(radial) * 0.6).normalize();
     return _p2.set(_dir.dot(g.right), _dir.dot(g.u));
   }
@@ -1852,7 +2192,8 @@ class Game {
     }
 
     if (playing) {
-      this.elapsed = Math.min(this.duration, this.elapsed + dt);
+      if (!this.ending) this.elapsed = Math.min(this.duration, this.elapsed + dt);
+      this._rules(dt);
       this.booCool = Math.max(0, this.booCool - dt);
       this.streakT = Math.max(0, this.streakT - dt);
       if (this.streakT <= 0) this.streak = 0;
@@ -1882,7 +2223,7 @@ class Game {
     this.pickups.update(dt, this.time, playing);
     this._powers(dt);
     // tutorial ring: there until the first loop is closed (or the player clearly doesn't need it)
-    if (this.guideOn && (this.seen.loop || this.state !== 'play' || this.elapsed > 45)) this.guideOn = false;
+    if (this.guideOn && (this.state !== 'play' || (this.guideFor === 'loop' && (this.seen.loop || this.elapsed > this.guideEnd)))) this.guideOn = false;
     const ga = this.guideMat.uniforms.uAlpha;
     ga.value += ((this.guideOn ? 1 : 0) - ga.value) * Math.min(1, rdt * 3);
     this.guide.visible = ga.value > 0.01;
@@ -1906,7 +2247,7 @@ class Game {
       this._markers(rdt);
       this.minimap.update(rdt, this);
       // say what the globe is for, once, at a moment when no other hint is talking
-      if (!this.seen.globe && this.elapsed > (this.seen.loop ? 16 : 40) && !this.ui.hintEl.classList.contains('on')) {
+      if (!this.seen.globe && this.elapsed > (this.seen.loop ? 16 : 40) && !this._hinting()) {
         this.seen.globe = true;
         this.ui.hint(t('hint.globe', { bigger: t(this.touch ? 'key.globeTap' : 'key.globeG') }), 7);
       }
@@ -1931,6 +2272,33 @@ class Game {
     this.bloom.strength = this.bloomBase + W.spirit * 0.06 + (this.state === 'finale' ? 0.05 : 0);
 
     this.audio.update(W.spirit, clamp(g.speed / CFG.ghost.speed), playing && left <= 30 ? 1 : 0);
+  }
+
+  _rules(dt) {
+    const W = this.world, K = CFG.king, H = this.humbugs;
+    if (H.hold && (this.seen.loop || this.elapsed > CFG.guide.hold)) H.hold = this.pickups.hold = false;
+    if (this.guideOn) {
+      this.guideT += dt;
+      if (this.guideT > CFG.guide.again && !this._hinting()) {
+        this.guideT = 0;
+        this.ui.hint(t(this.guideFor === 'tree' ? 'hint.treeReady' : 'hint.loopAgain'), 7);
+      }
+    }
+    if (W.params.classic || this.ending) return;
+    if (W.params.boss && !this.kingCame && (W.spirit >= K.at || this.elapsed > this.duration * K.late)) this._summonKing();
+    this.goalT -= dt;
+    if (this.goalT > 0) return;
+    this.goalT = GOAL_CHECK;
+    this._checkGoals();
+    if (this.tellGoals && this.elapsed > 9 && !this._hinting()) {
+      this.tellGoals = false;
+      this.ui.hint(`<b>${t('goal.title')}</b>: ${this.goals.list.map((goal) => this.ui.goalText(goal)).join(' · ')}`, 8);
+    }
+    if (this.seen.hole || this._hinting() || (this.night === 1 && this.elapsed < 60)) return;
+    const hole = this._nearHole();
+    if (!hole || Math.acos(clamp(hole.n.dot(this.ghost.p), -1, 1)) * CFG.R > CFG.rules.holeHint) return;
+    this.seen.hole = true;
+    this.ui.hint(t('hint.burrow'), 7);
   }
 
   _onBoo(p) {
@@ -1985,6 +2353,7 @@ if (game) {
       game._spiritChanged();
     },
     bug() { return game.humbugs.spawn(); },
+    king() { game._summonKing(); },
     /** Drop a power-up: 'star', 'wreath' or 'cane'. */
     pickup(kind = 'wreath') { return game.pickups.spawn(kind); },
     autopilot(on = true) { game.autopilot = on; },

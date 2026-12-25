@@ -7,6 +7,7 @@ import {
   clamp, smoothstep, lerp, TAU, starGeometry, easeOutBack, easeInOutCubic, tangentToward, canvasTexture,
 } from './utils.js';
 import { KITS } from './scenery/index.js';
+import { makePresent } from './presents.js';
 import { groundMaterial } from './scenery/ground.js';
 import { GREAT, conifer } from './scenery/kit.js';
 import { snowmanGeometry } from './scenery/snowman.js';
@@ -282,7 +283,7 @@ export class World {
     for (let i = 0; i < P.burrows; i++) {
       const n = this._findFree(3.4, { minPole: 15, minStart: 24 });
       if (!n) continue;
-      this.burrows.push({ n });
+      this.burrows.push({ n, closed: false, gift: null, grow: 1 });
       this._reserve(n, 2.2);
     }
     // snow drifts (pure decoration)
@@ -905,6 +906,24 @@ export class World {
     return true;
   }
 
+  plug(hole) {
+    hole.closed = true;
+    hole.grow = 0;
+    if (!hole.gift) {
+      hole.gift = makePresent(this.burrows.indexOf(hole) % 6);
+      this.surface(hole.n, -0.3, hole.gift.position);
+      quatFromUpYaw(hole.n, this.burrows.indexOf(hole) * 1.3, hole.gift.quaternion);
+      this.group.add(hole.gift);
+    }
+    hole.gift.scale.setScalar(0.001);
+    hole.gift.visible = true;
+  }
+
+  unplug(hole) {
+    hole.closed = false;
+    if (hole.gift) hole.gift.visible = false;
+  }
+
   /** Give something a squash-and-stretch jolt (used by the BOO shockwave). */
   jolt(o, amount = 5) {
     o.wobV += amount;
@@ -1047,6 +1066,11 @@ export class World {
       if (!def.lift || !items.length) continue;
       for (const o of items) if (o.anim > 0 && !this.active.has(o)) this._moveProp(o, time);
     }
+    for (const hole of this.burrows) {
+      if (!hole.closed || hole.grow >= 1) continue;
+      hole.grow = Math.min(1, hole.grow + dt * 2.2);
+      hole.gift.scale.setScalar(2.5 * easeOutBack(hole.grow, 2.2));
+    }
     if (this.landmark) this.landmark.mark.update?.(dt, time, this.landmark.glow || 0);
     if (this.life) this.life.update(dt, time);
     this.ground.uWake.value += (this.spirit - this.ground.uWake.value) * Math.min(1, dt * 1.4);
@@ -1074,7 +1098,7 @@ export class World {
     if (G.starAnim !== G.starTarget) {
       G.starAnim = G.starTarget > G.starAnim ? Math.min(1, G.starAnim + dt * 0.9) : Math.max(0, G.starAnim - dt * 2);
     }
-    const sa = G.starAnim;
+    const sa = Math.max(G.starAnim, G.call ? 0.42 + 0.34 * Math.sin(time * 5.5) : 0);
     const glow = 0.25 + (level / 5) * 0.75;
     this.starMat.color.setRGB(lerp(0.5 * glow, 5.5, sa), lerp(0.36 * glow, 3.7, sa), lerp(0.1 * glow, 0.85, sa));
     G.spin += dt * (0.4 + sa * 2.2);
@@ -1084,8 +1108,8 @@ export class World {
     this.beam.visible = sa > 0.01;
     this.beamMat.uniforms.uGain.value = sa * sa * 0.85;
     // once the star is lit, every bulb on the planet burns a little brighter
-    this.bulbMat.uniforms.uGain.value = 1 + sa * 0.5;
-    this.poolMat.uniforms.uGain.value = 1 + sa * 0.6;
+    this.bulbMat.uniforms.uGain.value = 1 + G.starAnim * 0.5;
+    this.poolMat.uniforms.uGain.value = 1 + G.starAnim * 0.6;
 
     this._flush();
   }

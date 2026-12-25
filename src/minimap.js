@@ -287,6 +287,18 @@ export class Minimap {
       ctx.fill();
     }
 
+    if (!W.params.classic) {
+      for (const hole of W.burrows) {
+        const n = hole.n, z = n.x * px + n.y * py + n.z * pz;
+        if (hole.closed || z <= 0.02) continue;
+        const x = c + (n.x * rx + n.y * ry + n.z * rz) * r, y = c - (n.x * ux + n.y * uy + n.z * uz) * r;
+        ctx.fillStyle = '#1a0f2b';
+        ctx.strokeStyle = '#c58bff';
+        ctx.lineWidth = Math.max(0.9, r * 0.02);
+        ctx.beginPath(); ctx.arc(x, y, clamp(r * 0.042, 2, 5.4), 0, TAU); ctx.fill(); ctx.stroke();
+      }
+    }
+
     // what's lit: a warm pool and a gold speck each
     ctx.globalCompositeOperation = 'lighter';
     const ps = r * 0.19;
@@ -521,6 +533,10 @@ export class Minimap {
         ctx.globalCompositeOperation = 'source-over';
       }
       const flipped = b.state === 'flipped' || b.state === 'recover';
+      if (b.kind === 'king') {
+        ctx.fillStyle = front ? '#ffc94d' : 'rgba(255,201,77,0.7)';
+        ctx.beginPath(); ctx.arc(x, y, rb * 1.9, 0, TAU); ctx.fill();
+      }
       ctx.fillStyle = front ? (flipped ? '#c9a2ad' : '#ff4d63') : 'rgba(255,96,116,0.8)';
       ctx.beginPath(); ctx.arc(x, y, front ? rb : rb * 0.75, 0, TAU); ctx.fill();
       if (front) { ctx.lineWidth = Math.max(0.8, rb * 0.36); ctx.strokeStyle = '#2a0a1c'; ctx.stroke(); }

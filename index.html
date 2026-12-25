@@ -58,6 +58,7 @@
         <span class="globe-shine"></span>
         <div class="globe-left"><i></i><b>0</b><span data-i18n="hud.toLight">to light</span></div>
       </div>
+      <ul id="goals" class="goals" aria-label="Tonight's wishes" data-i18n-aria="goal.title"></ul>
     </div>
 
     <div class="tr">
@@ -167,10 +168,12 @@
       <h2 id="pause-title" data-i18n="pause.title">Paused</h2>
       <p class="sub" data-i18n-html="pause.sub">The Humbugs are waiting patiently.<br><small>(They are not.)</small></p>
       <p class="info" id="pause-info"></p>
+      <ul id="pause-goals" class="goals" aria-label="Tonight's wishes" data-i18n-aria="goal.title"></ul>
       <div class="row">
         <button id="btn-resume" class="btn" data-i18n="pause.resume">Back to haunting</button>
         <button id="btn-restart" class="btn alt" data-i18n="pause.restart">Restart night</button>
         <button id="btn-players" class="btn alt" type="button" data-i18n="online.pauseBtn">Players online</button>
+        <button id="btn-buzz" class="btn alt" type="button" hidden>Vibration on</button>
         <button id="btn-quit" class="btn alt" type="button" data-i18n="pause.menu">Menu</button>
       </div>
       <p class="keys" data-i18n-html="pause.keys"><kbd>Esc</kbd> pause · <kbd>E</kbd> use wreath · <kbd>M</kbd> mute · <kbd>G</kbd> big globe · <kbd>H</kbd> hide HUD</p>
@@ -199,8 +202,10 @@
         <div><dt data-i18n="res.wrapped">Humbugs gift-wrapped</dt><dd id="st-wrapped">0</dd></div>
         <div><dt data-i18n="res.live">Live catches</dt><dd id="st-live">0</dd></div>
         <div><dt data-i18n="res.time">Time to spare</dt><dd id="st-time">0:00</dd></div>
+        <div class="bonus" id="row-bonus" hidden><dt data-i18n="res.bonus">Christmas bonus</dt><dd id="st-bonus">0</dd></div>
         <div class="total"><dt data-i18n="res.score">Score</dt><dd id="st-score">0</dd></div>
       </dl>
+      <ul id="res-goals" class="goals" aria-label="Tonight's wishes" data-i18n-aria="goal.title"></ul>
       <p class="keep" id="res-keep"></p>
       <p class="best" id="res-best"></p>
       <p class="online-note" id="res-online" aria-live="polite"></p>

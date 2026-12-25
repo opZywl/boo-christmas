@@ -71,6 +71,18 @@ export const CFG = {
 
   landmark: { clock: 15, freeze: 9, rush: 16, dazzle: 6.5 },
 
+  rules: {
+    hole: 400, holeLen: 3, holeHint: 12, holeMark: 25, splash: 5,
+    ready: 0.85, readyKing: 0.95, slack: 0.08, treeRing: 7.5,
+    win: 30000, winNight: 5000, winMax: 80000, spare: 500, byHand: 20000,
+    relight: 0.25, goal: 4000,
+  },
+  guide: { hold: 40, last: 100, far: 22, max: 8.2, again: 12 },
+
+  shell: { from: 4, chance: 0.25, size: 1.22, speed: 0.75, gnaw: 6 },
+  hopper: { from: 6, chance: 0.2, leap: 7 },
+  king: { every: 3, at: 0.45, late: 0.6, size: 2.3, speed: 2.6, gnaw: 5.6, gnawStep: 0.8, gnawMin: 3.4, gang: 2, hearts: 3, dizzy: 5, cut: 1.15, reopen: 25, faster: 1.18, hit: 1500, score: 10000, gift: 12 },
+
   // what carries over from one night to the next
   progress: {
     keep: 0.4, // fraction of the string you gained tonight that you keep
@@ -193,6 +205,7 @@ export function nightParams(n, seed = '') {
   return {
     biomeKey: plan.biome, weatherKey: plan.weather, biome, weather,
     classic: isClassic(String(seed)),
+    boss: !isClassic(String(seed)) && n % CFG.king.every === 0,
     radius, area,
     duration: CFG.night.duration + step * G.secondsPerNight,
     humbugCap: Math.min(2 + n, 9),

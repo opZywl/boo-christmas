@@ -2,13 +2,25 @@
 // Also here: the snowmen who, once lit, lob snowballs at them.
 import * as THREE from 'three';
 import { CFG } from './config.js';
-import { clamp, TAU, anyTangent, tangentToward, moveOnSphere, projectTangent, quatFromUpForward, canvasTexture, easeOutBack } from './utils.js';
+import { clamp, TAU, RNG, anyTangent, tangentToward, moveOnSphere, projectTangent, quatFromUpForward, canvasTexture, easeOutBack } from './utils.js';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
+
+const ICE = new THREE.Color(0.22, 0.65, 1.2);
+const LEAP_MAX = 24;
+const LEAP_STEP = 2.5;
+
+function crownGeometry() {
+  const g = new THREE.CylinderGeometry(0.34, 0.27, 0.24, 12, 1, true).translate(0, 0.12, 0);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.1) p.setY(i, i % 2 ? 0.2 : 0.42);
+  g.computeVertexNormals();
+  return g;
+}
 
 let ASSETS = null;
 function assets() {
@@ -30,7 +42,14 @@ function assets() {
   const feeler = new THREE.CylinderGeometry(0.012, 0.016, 0.34, 4).translate(0, 0.17, 0);
   ASSETS = {
     body, sph, leg, hatTop, hatBrim, hatBand, brow, feeler,
-    bodyMat: new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.28, metalness: 0.0, emissive: 0x1a1a22, emissiveIntensity: 0.6 }),
+    crown: crownGeometry(),
+    crownMat: new THREE.MeshStandardMaterial({ color: 0xffc94d, roughness: 0.3, metalness: 0.4, emissive: 0x8a5200, side: THREE.DoubleSide }),
+    skins: {
+      plain: new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.28, metalness: 0.0, emissive: 0x1a1a22, emissiveIntensity: 0.6 }),
+      shell: new THREE.MeshStandardMaterial({ map: stripes, color: 0xffb02e, roughness: 0.18, metalness: 0.55, emissive: 0x5a3200, emissiveIntensity: 0.6 }),
+      hopper: new THREE.MeshStandardMaterial({ map: stripes, color: 0x63f58a, roughness: 0.4, emissive: 0x0f4a1e, emissiveIntensity: 0.6 }),
+      king: new THREE.MeshStandardMaterial({ map: stripes, color: 0xc79bff, roughness: 0.22, emissive: 0x3a1a66, emissiveIntensity: 0.6 }),
+    },
     darkMat: new THREE.MeshStandardMaterial({ color: 0x1b1724, roughness: 0.5 }),
     hatMat: new THREE.MeshStandardMaterial({ color: 0x0d0c12, roughness: 0.45 }),
     bandMat: new THREE.MeshStandardMaterial({ color: 0x8c2bb8, roughness: 0.6, emissive: 0x2a0a3a }),
@@ -39,6 +58,7 @@ function assets() {
     ballGeo: new THREE.SphereGeometry(0.2, 10, 8),
     ballMat: new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9, emissive: 0x556080, emissiveIntensity: 0.5 }),
   };
+  for (const m of Object.values(ASSETS.skins)) m.userData.warm = m.emissive.clone();
   return ASSETS;
 }
 
@@ -57,7 +77,7 @@ function makeBug() {
   const core = new THREE.Group();
   core.position.y = 0.5;
   rig.add(core);
-  add(A.body, A.bodyMat, 0, 0, -0.05, 0.52, 0.44, 0.68, core);
+  const body = add(A.body, A.skins.plain, 0, 0, -0.05, 0.52, 0.44, 0.68, core);
   const head = new THREE.Group();
   head.position.set(0, 0.06, 0.6);
   core.add(head);
@@ -78,6 +98,8 @@ function makeBug() {
   add(A.hatTop, A.hatMat, 0, 0, 0, 1, 1, 1, hat);
   add(A.hatBand, A.bandMat, 0, 0, 0, 1, 1, 1, hat);
   head.add(hat);
+  const crown = add(A.crown, A.crownMat, 0, 0.17, -0.02, 1, 1, 1, head);
+  crown.visible = false;
   // two tripods of legs that swing in opposition
   const legsA = new THREE.Group(), legsB = new THREE.Group();
   const spots = [[-1, 0.36], [1, 0.02], [-1, -0.34], [1, 0.36], [-1, 0.02], [1, -0.34]];
@@ -89,7 +111,7 @@ function makeBug() {
     (i < 3 ? legsA : legsB).add(pivot);
   });
   core.add(legsA, legsB);
-  return { group: g, rig, core, head, hat, legsA, legsB };
+  return { group: g, rig, core, body, head, hat, crown, legsA, legsB };
 }
 
 export class Humbugs {
@@ -104,6 +126,8 @@ export class Humbugs {
     this.calm = false; // night's over: stop causing trouble
     this.frozen = 0;
     this.frost = 0;
+    this.hold = false;
+    this.drawn = 0;
     this.thief = null; // the bug that is going for (or wearing) Boo's hat
     this.total = 0;
     // snowballs
@@ -125,6 +149,8 @@ export class Humbugs {
     this.world = world;
     this.spawnT = CFG.humbug.firstSpawn;
     this.total = 0;
+    this.drawn = 0;
+    this.hold = false;
     this.calm = false;
     this.frozen = 0;
     this.thief = null;
@@ -139,18 +165,67 @@ export class Humbugs {
 
   get alive() {
     let n = 0;
-    for (const b of this.list) if (b.state !== 'wrapped') n++;
+    for (const b of this.list) if (b.state !== 'wrapped' && b.kind !== 'king') n++;
     return n;
   }
 
-  spawn(burrow = null) {
+  get king() {
+    return this.list.find((b) => b.kind === 'king' && b.state !== 'wrapped') || null;
+  }
+
+  _dice(index) {
+    const W = this.world;
+    if (W.params.classic) return Math.random;
+    const rng = new RNG(`${W.seed}:bug:${W.night}:${index}`);
+    return () => rng.next();
+  }
+
+  _sort(x) {
+    const n = this.world.night;
+    if (this.world.params.classic) return 'plain';
+    if (n >= CFG.hopper.from && x < CFG.hopper.chance) return 'hopper';
+    if (n >= CFG.shell.from && x > 1 - CFG.shell.chance) return 'shell';
+    return 'plain';
+  }
+
+  _suit(b, kind) {
+    const A = assets(), K = CFG[kind] || {}, long = kind === 'hopper' ? 1.8 : 1;
+    b.kind = kind;
+    b.size = K.size || 1;
+    b.pace = K.speed || 1;
+    b.bite = kind === 'king' ? Math.max(K.gnawMin, K.gnaw - K.gnawStep * (this.world.night / K.every - 1)) : K.gnaw || CFG.humbug.gnawTime;
+    b.stand = kind === 'hopper' ? 0.82 : 0.5;
+    b.hearts = K.hearts || 0;
+    b.eaten = [];
+    b.rage = 1;
+    b.leapt = false;
+    b.dizzyT = 0;
+    b.digT = CFG.king.reopen;
+    b.body.material = A.skins[kind];
+    b.hat.visible = kind !== 'king';
+    b.crown.visible = kind === 'king';
+    b.legsA.scale.set(1, long, 1);
+    b.legsB.scale.set(1, long, 1);
+  }
+
+  summon() {
     const W = this.world;
     if (!W.burrows.length) return null;
+    const hole = new RNG(`${W.seed}:king:${W.night}`).pick(W.burrows);
+    if (hole.closed) W.unplug(hole);
+    return this.spawn(hole, 'king');
+  }
+
+  spawn(burrow = null, kind = '') {
+    const W = this.world, open = W.burrows.filter((b) => !b.closed);
+    if (!open.length) return null;
+    const roll = kind ? Math.random : this._dice(this.drawn++);
+    const from = roll(), turn = roll(), pace = roll(), hunts = roll(), sort = roll();
     if (!burrow) {
       // prefer a burrow away from the ghost so they don't pop up in your face
       const gp = this.game.ghost.p;
-      const sorted = W.burrows.slice().sort((a, b) => a.n.dot(gp) - b.n.dot(gp));
-      burrow = sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
+      const sorted = open.sort((a, b) => a.n.dot(gp) - b.n.dot(gp));
+      burrow = sorted[Math.floor(from * Math.min(3, sorted.length))];
     }
     let b = this.pool.pop();
     if (!b) {
@@ -158,11 +233,14 @@ export class Humbugs {
       b.n = new THREE.Vector3();
       b.heading = new THREE.Vector3();
       b.want = new THREE.Vector3();
+      b.from = new THREE.Vector3();
+      b.to = new THREE.Vector3();
       this.scene.add(b.group);
     }
     b.group.visible = true;
+    this._suit(b, kind || this._sort(sort));
     b.n.copy(burrow.n);
-    anyTangent(b.n, b.heading).applyAxisAngle(b.n, Math.random() * TAU);
+    anyTangent(b.n, b.heading).applyAxisAngle(b.n, turn * TAU);
     b.want.copy(b.heading);
     b.spin = 0;
     b.state = 'emerge';
@@ -174,11 +252,10 @@ export class Humbugs {
     b.cutCool = 0;
     b.wanderT = 0.5 + Math.random();
     b.gnawTick = 0;
-    b.speedMul = 0.9 + Math.random() * 0.25;
-    b.chaser = Math.random() < this.world.params.chaser;
+    b.speedMul = b.kind === 'king' ? 1 : 0.9 + pace * 0.25;
+    b.chaser = b.kind !== 'king' && hunts < W.params.chaser;
     b.bahT = 2 + Math.random() * 4;
     b.hasHat = false;
-    b.hat.visible = true;
     b.id = this.total++;
     b.rig.scale.setScalar(0.001);
     this.list.push(b);
@@ -193,14 +270,72 @@ export class Humbugs {
     for (const b of this.list) {
       if (b.state === 'wrapped' || b.state === 'emerge') continue;
       if (b.n.dot(n) < cosMax) continue;
+      if (b.kind === 'shell') { this._shove(b); continue; }
       this.flip(b, CFG.boo.flipTime, 0.05 + (1 - b.n.dot(n)) * 6);
-      count++;
+      if (b.kind !== 'king') count++;
     }
     return count;
   }
 
+  _letGo(b) {
+    if (!b.target) return;
+    this.world.setGnaw(b.target, 0);
+    b.target.claimed = null;
+    b.target = null;
+  }
+
+  _shove(b) {
+    if (b.state === 'dizzy') return;
+    this._letGo(b);
+    this._dropHat(b);
+    b.state = 'flee';
+    b.t = 0;
+    this.game.onShove(b);
+  }
+
+  daze(b, time) {
+    if (b.state === 'wrapped' || b.state === 'emerge') return;
+    this._letGo(b);
+    this._dropHat(b);
+    b.state = 'dizzy';
+    b.t = 0;
+    b.dizzyT = time;
+    this.game.onDaze(b);
+  }
+
+  strike(b, power) {
+    b.hearts = Math.max(0, b.hearts - power);
+    if (!b.hearts) return true;
+    this._letGo(b);
+    b.rage *= CFG.king.faster;
+    b.state = 'flee';
+    b.t = 0;
+    return false;
+  }
+
+  slips(b) {
+    return b.kind === 'hopper' && !b.leapt && this.isLive(b);
+  }
+
+  leap(b, centre, inside) {
+    this._letGo(b);
+    const away = tangentToward(b.n, centre, new THREE.Vector3()).negate();
+    if (away.lengthSq() < 1e-8) anyTangent(b.n, away);
+    b.from.copy(b.n);
+    for (let d = CFG.hopper.leap; d <= LEAP_MAX; d += LEAP_STEP) {
+      b.to.copy(b.n);
+      moveOnSphere(b.to, _b.copy(away), d / CFG.R);
+      if (!inside(b.to)) break;
+    }
+    b.heading.copy(away);
+    b.leapt = true;
+    b.state = 'leap';
+    b.t = 0;
+  }
+
   flip(b, time, delay = 0) {
     if (b.state === 'wrapped') return;
+    if (b.kind === 'king' || b.kind === 'shell') { this.daze(b, Math.min(time, CFG.king.dizzy)); return; }
     if (b.target) { this.world.setGnaw(b.target, 0); b.target.claimed = null; b.target = null; }
     if (this.thief === b && !b.hasHat) this.thief = null;
     b.state = 'flipped';
@@ -231,7 +366,7 @@ export class Humbugs {
 
   /** Up and about (not on its back, not struggling back onto its feet)? Catching one like this is worth more. */
   isLive(b) {
-    return this.frozen <= 0 && b.state !== 'wrapped' && b.state !== 'recover' && !(b.state === 'flipped' && b.flipped);
+    return this.frozen <= 0 && b.state !== 'wrapped' && b.state !== 'dizzy' && b.state !== 'recover' && !(b.state === 'flipped' && b.flipped);
   }
 
   /** Gift-wrap a bug. The game spawns the present. */
@@ -249,7 +384,7 @@ export class Humbugs {
     if (this.thief === b) this.thief = null;
     if (!b.hasHat) return;
     b.hasHat = false;
-    b.hat.visible = true;
+    b.hat.visible = b.kind !== 'king';
     this.game.onHatDropped(b);
   }
 
@@ -290,12 +425,14 @@ export class Humbugs {
     const W = this.world, G = this.game, P = W.params, A = assets();
     this.frozen = Math.max(0, this.frozen - dt);
     this.frost += ((this.frozen > 0 ? 1 : 0) - this.frost) * Math.min(1, dt * 6);
-    A.bodyMat.emissive.setRGB(0.1 + this.frost * 0.12, 0.1 + this.frost * 0.55, 0.13 + this.frost * 1.1);
+    for (const m of Object.values(A.skins)) m.emissive.copy(m.userData.warm).lerp(ICE, this.frost);
 
     // ---- spawning
-    if (this.enabled && this.frozen <= 0) {
+    if (this.enabled && !this.hold && this.frozen <= 0) {
       this.spawnT -= dt;
-      const cap = Math.min(P.humbugCap, 1 + Math.floor(W.spirit * P.humbugCap * 1.6));
+      const open = W.burrows.reduce((n, b) => n + (b.closed ? 0 : 1), 0);
+      const most = P.classic ? P.humbugCap : Math.min(P.humbugCap, Math.round((P.humbugCap * open) / Math.max(1, W.burrows.length)) + 1);
+      const cap = Math.min(most, 1 + Math.floor(W.spirit * P.humbugCap * 1.6));
       if (this.spawnT <= 0) {
         if (this.alive < cap) this.spawn();
         this.spawnT = P.spawnEvery * (0.75 + Math.random() * 0.5);
@@ -304,7 +441,7 @@ export class Humbugs {
 
     for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i];
-      const speed = P.humbugSpeed * b.speedMul;
+      const speed = (b.kind === 'king' ? b.pace * b.rage : P.humbugSpeed * b.pace) * b.speedMul;
       if (this.calm && (b.state === 'seek' || b.state === 'gnaw' || b.state === 'chase')) {
         if (b.target) { W.setGnaw(b.target, 0); b.target.claimed = null; b.target = null; }
         b.state = 'wander'; b.t = 0;
@@ -319,7 +456,7 @@ export class Humbugs {
       }
 
       // a hat lying in the snow is irresistible
-      if (!this.calm && !this.thief && ghost.hatState === 'ground' && ghost.hatT > 0.35 && (b.state === 'wander' || b.state === 'seek' || b.state === 'chase' || (b.state === 'flee' && b.t > 0.45)) && b.n.dot(ghost.hatN) > Math.cos(17 / CFG.R)) {
+      if (!this.calm && !this.thief && b.kind !== 'king' && ghost.hatState === 'ground' && ghost.hatT > 0.35 && (b.state === 'wander' || b.state === 'seek' || b.state === 'chase' || (b.state === 'flee' && b.t > 0.45)) && b.n.dot(ghost.hatN) > Math.cos(17 / CFG.R)) {
         if (b.target) { W.setGnaw(b.target, 0); b.target.claimed = null; b.target = null; }
         this.thief = b;
         b.state = 'steal'; b.t = 0;
@@ -362,7 +499,7 @@ export class Humbugs {
           tangentToward(b.n, o.n, _a);
           const d = Math.acos(clamp(b.n.dot(o.n), -1, 1)) * CFG.R;
           const reach = o.reach || (o.type === 'house' ? 2.7 : o.type === 'lamp' ? 0.85 : 1.35);
-          if (d <= reach) { b.state = 'gnaw'; b.t = 0; G.onGnawStart(b, o); }
+          if (d <= reach + (b.size - 1) * 0.9) { b.state = 'gnaw'; b.t = 0; G.onGnawStart(b, o); }
           else this._steer(b, _a, speed, dt);
           break;
         }
@@ -372,10 +509,10 @@ export class Humbugs {
           b.t += dt;
           tangentToward(b.n, o.n, _a);
           if (_a.lengthSq() > 0) b.heading.lerp(_a, 1 - Math.exp(-8 * dt)).normalize();
-          W.setGnaw(o, clamp(b.t / CFG.humbug.gnawTime));
+          W.setGnaw(o, clamp(b.t / b.bite));
           b.gnawTick -= dt;
           if (b.gnawTick <= 0) { b.gnawTick = 0.16; G.onGnawTick(b, o); }
-          if (b.t >= CFG.humbug.gnawTime) {
+          if (b.t >= b.bite) {
             W.setGnaw(o, 0);
             o.claimed = null;
             b.target = null;
@@ -444,6 +581,21 @@ export class Humbugs {
           if (b.t > b.flipTime) { b.state = 'recover'; b.t = 0; }
           break;
         }
+        case 'dizzy': {
+          b.t += dt;
+          if (b.t >= b.dizzyT) { b.state = b.kind === 'king' ? 'wander' : 'flee'; b.t = 0; }
+          else if (Math.random() < dt * 9) G.onDizzy(b);
+          break;
+        }
+        case 'leap': {
+          b.t += dt / 0.7;
+          const k = clamp(b.t);
+          b.n.copy(b.from).lerp(b.to, k).normalize();
+          projectTangent(b.heading, b.n).normalize();
+          b.hop = Math.sin(k * Math.PI) * 3.4;
+          if (k >= 1) { b.hop = 0; b.state = 'flee'; b.t = 0; }
+          break;
+        }
         case 'recover': {
           b.t += dt;
           const k = clamp(b.t / 0.4);
@@ -467,11 +619,16 @@ export class Humbugs {
         }
       }
 
-      if (b.state !== 'flipped' && b.state !== 'recover' && b.state !== 'wrapped' && b.state !== 'emerge' && !this.calm) {
+      if (b.kind === 'king' && b.state !== 'wrapped' && b.state !== 'emerge' && b.state !== 'dizzy' && !this.calm) {
+        b.digT -= dt;
+        if (b.digT <= 0) { b.digT = CFG.king.reopen; G.onDig(b); }
+      }
+      const busy = b.state === 'flipped' || b.state === 'recover' || b.state === 'wrapped' || b.state === 'emerge' || b.state === 'dizzy' || b.state === 'leap';
+      if (!busy && !this.calm) {
         b.hop = Math.max(0, b.hop - dt * 4);
         // snip the string?
-        if (b.cutCool <= 0 && garland.pts.length > 4) {
-          const idx = garland.hitTest(b.n, 0.78);
+        if (b.kind !== 'hopper' && b.cutCool <= 0 && garland.pts.length > 4) {
+          const idx = garland.hitTest(b.n, b.kind === 'king' ? CFG.king.cut : 0.78);
           if (idx >= 0) {
             b.cutCool = 1.6;
             G.onSnip(b, garland.pts[idx].pos);
@@ -479,12 +636,12 @@ export class Humbugs {
           }
         }
         // bump the ghost?
-        if (ghost.invuln <= 0 && Math.acos(clamp(b.n.dot(ghost.p), -1, 1)) * CFG.R < 1.3) {
+        if (ghost.invuln <= 0 && Math.acos(clamp(b.n.dot(ghost.p), -1, 1)) * CFG.R < 0.55 + b.size * 0.75) {
           tangentToward(b.n, ghost.p, _a);
           if (_a.lengthSq() === 0) anyTangent(b.n, _a);
           G.onGhostHit(b, _a);
           if (this.thief === b && !b.hasHat) this.thief = null; // gave up on the hat
-          b.state = b.hasHat ? 'thief' : 'flee'; b.t = 0;
+          b.state = b.hasHat ? 'thief' : b.kind === 'king' ? 'wander' : 'flee'; b.t = 0;
           if (b.target) { W.setGnaw(b.target, 0); b.target.claimed = null; b.target = null; }
         }
         // the occasional grumble
@@ -499,13 +656,13 @@ export class Humbugs {
       const flipA = b.flip * Math.PI;
       b.rig.rotation.set(0, b.state === 'wrapped' ? b.spin : 0, flipA);
       b.rig.position.y = b.flip * 0.95; // resting on its back
-      b.rig.scale.setScalar(Math.max(0.001, scale));
+      b.rig.scale.setScalar(Math.max(0.001, scale * b.size));
       const onBack = b.flip > 0.5;
       const wig = onBack ? Math.sin(time * 26 + b.id) * 0.75 : walking ? Math.sin(b.phase) * 0.55 : 0;
       b.legsA.rotation.x = wig;
       b.legsB.rotation.x = -wig;
-      b.core.position.y = 0.5 + (walking ? Math.abs(Math.sin(b.phase)) * 0.05 : 0);
-      b.core.rotation.z = walking ? Math.sin(b.phase) * 0.06 : onBack ? Math.sin(time * 7 + b.id) * 0.14 : 0;
+      b.core.position.y = b.stand + (walking ? Math.abs(Math.sin(b.phase)) * 0.05 : 0);
+      b.core.rotation.z = b.state === 'dizzy' ? Math.sin(time * 9 + b.id) * 0.3 : walking ? Math.sin(b.phase) * 0.06 : onBack ? Math.sin(time * 7 + b.id) * 0.14 : 0;
       b.head.rotation.x = b.state === 'gnaw' ? 0.35 + Math.sin(time * 34) * 0.3 : 0;
       b.core.rotation.x = b.state === 'gnaw' ? 0.18 : 0;
       b.pos = b.group.position;
@@ -523,7 +680,7 @@ export class Humbugs {
       // nearest upright humbug in range
       let best = null, bestDot = Math.cos(12 / CFG.R);
       for (const b of this.list) {
-        if (b.state === 'wrapped' || b.state === 'flipped' || b.state === 'recover' || b.state === 'emerge') continue;
+        if (b.state === 'wrapped' || b.state === 'flipped' || b.state === 'recover' || b.state === 'emerge' || b.state === 'dizzy' || b.state === 'leap') continue;
         const d = b.n.dot(o.n);
         if (d > bestDot) { bestDot = d; best = b; }
       }

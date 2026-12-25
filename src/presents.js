@@ -30,7 +30,7 @@ function shared() {
   return SHARED;
 }
 
-function makePresent(ci) {
+export function makePresent(ci) {
   const S = shared();
   const m = S.mats[ci];
   const g = new THREE.Group();
@@ -78,6 +78,7 @@ export class Presents {
     }
     p.group.visible = false;
     p.gold = gold;
+    p.len = 0;
     p.n.copy(n).normalize();
     p.from.copy(from);
     this.world.surface(p.n, 0.05, p.to);

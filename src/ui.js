@@ -13,8 +13,9 @@ const BUFFS = ['star', 'wreath', 'cane'];
 // each kind may show at the edge at once. (The globe is the full picture; these are just the headlines.)
 const MERGE = { dark: 200, bug: 120, gift: 160 };
 const MAX_EDGE = { dark: 2, bug: 2, gift: 1 };
-const PAD = { bug: 46, star: 46, wreath: 46, cane: 46, group: 38, bulb: 35, gift: 28, hat: 50 };
+const PAD = { bug: 46, star: 46, wreath: 46, cane: 46, group: 38, bulb: 35, gift: 28, hat: 50, king: 46, tree: 50, ring: 42, hole: 30 };
 const APART = 43;
+const SURE_MS = 5000;
 const HAT_APART = 55;
 const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
@@ -44,6 +45,7 @@ export class UI {
     this._zoneRects = [];
     this._zoneT = -1e9;
 
+    this.goalBoxes = ['goals', 'pause-goals', 'res-goals'].map($);
     this.popups = [];
     this.popPool = [];
     this.bulbs = [];
@@ -108,6 +110,8 @@ export class UI {
     click('btn-pause', h.pause);
     click('btn-menu', h.menu);
     click('btn-quit', h.menu);
+    click('btn-buzz', h.buzz);
+    this._fresh = h.fresh;
     for (const el of document.querySelectorAll('[data-lang]')) {
       el.addEventListener('click', (e) => { e.currentTarget.blur(); this.sound('click'); h.lang(el.dataset.lang); });
       el.addEventListener('pointerenter', () => this.sound('hover'));
@@ -264,6 +268,40 @@ export class UI {
     el.classList.add('nope');
   }
 
+  goalText(goal) {
+    return t('goal.' + goal.id, { n: goal.need });
+  }
+
+  goalsInView() {
+    return this.goalBoxes[0].offsetParent !== null;
+  }
+
+  setGoals(list) {
+    for (const box of this.goalBoxes) {
+      while (box.children.length > list.length) box.lastElementChild.remove();
+      list.forEach((goal, i) => {
+        let li = box.children[i];
+        if (!li) {
+          li = document.createElement('li');
+          li.append(document.createElement('i'), document.createElement('span'), document.createElement('b'));
+          box.append(li);
+        }
+        const look = goal.done ? 'done' : goal.lost ? 'lost' : '', text = this.goalText(goal);
+        const count = !look && goal.need > 1 ? `${Math.min(goal.have, goal.need)}/${goal.need}` : '';
+        if (li.className !== look) li.className = look;
+        if (li.children[1].textContent !== text) li.children[1].textContent = text;
+        if (li.children[2].textContent !== count) li.children[2].textContent = count;
+      });
+    }
+  }
+
+  setBuzz(can, on) {
+    const el = $('btn-buzz');
+    el.hidden = !can;
+    el.textContent = t(on ? 'buzz.on' : 'buzz.off');
+    el.setAttribute('aria-pressed', String(on));
+  }
+
   /** Something just went dark: the spirit meter winces. */
   lost() {
     const el = $('spirit');
@@ -353,9 +391,24 @@ export class UI {
     return gap.bottom > gap.top ? gap : null;
   }
 
-  setStartLabel(text, note = '') {
+  setStartLabel(text, note = '', night = 0) {
     $('start-label').textContent = text;
-    $('title-note').textContent = note;
+    clearTimeout(this._sure);
+    if (!night) { $('title-note').textContent = note; return; }
+    const link = document.createElement('button');
+    let sure = false;
+    link.type = 'button';
+    link.id = 'btn-new';
+    link.className = 'note-link';
+    link.textContent = t('title.new');
+    link.addEventListener('click', () => {
+      this.sound('click');
+      if (sure) { this._fresh(); return; }
+      sure = true;
+      link.textContent = t('title.newSure', { n: night });
+      this._sure = setTimeout(() => { sure = false; link.textContent = t('title.new'); }, SURE_MS);
+    });
+    $('title-note').replaceChildren(link);
   }
   showTitle(show) { this.title.classList.toggle('hidden', !show); }
   showHUD(show) { this.hud.classList.toggle('hidden', !show); }
@@ -381,6 +434,8 @@ export class UI {
     $('st-live').textContent = r.live || 0;
     $('res-keep').innerHTML = r.keep || '';
     $('st-time').textContent = r.win ? `${Math.floor(r.timeLeft / 60)}:${String(Math.floor(r.timeLeft % 60)).padStart(2, '0')}` : '—';
+    $('row-bonus').hidden = !r.bonus;
+    $('st-bonus').textContent = '+' + num(r.bonus || 0);
     $('st-score').textContent = num(r.score);
     $('res-best').innerHTML = r.isBest ? t('res.newBest') : r.bestText || (r.best && !r.challenge ? t('res.best', { score: num(r.best) }) : '');
     $('btn-next').textContent = t('res.next', { n: r.night + 1 });
@@ -520,7 +575,7 @@ export class UI {
   /**
    * Pointers to things in the world. `items` is a fixed array of slots; an empty slot is null.
    * item: { pos: Vector3, kind, pin, edge, p, n }
-   *   kind  'bug' | 'bulb' | 'group' | 'gift' | 'star' | 'wreath' | 'cane' (the CSS class)
+   *   kind  'bug' | 'bulb' | 'group' | 'gift' | 'star' | 'wreath' | 'cane' | 'mark' | 'tree' | 'ring' | 'king' | 'hole' (the CSS class)
    *   pin   hover over the thing while it is in view
    *   edge  sit at the edge of the screen, pointing the way, while it is not
    *   p     0..1 for the countdown ring some kinds have
