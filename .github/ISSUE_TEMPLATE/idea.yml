@@ -1,0 +1,16 @@
+name: Suggest an idea
+description: Something new for the game, or something better. / Algo novo para o jogo, ou algo melhor.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is the idea? / Qual é a ideia?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What gets better for whoever plays? / O que melhora para quem joga?
+    validations:
+      required: true

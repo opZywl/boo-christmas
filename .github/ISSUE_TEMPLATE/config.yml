@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/opZywl/boo-christmas/security/advisories/new
+    about: Security flaws are handled privately. Do not open a public issue. / Falhas de segurança são tratadas em privado.
+  - name: How to play
+    url: https://github.com/opZywl/boo-christmas/blob/main/docs/PLAYING.md
+    about: Controls, rules, power-ups and address flags.
+  - name: Como jogar
+    url: https://github.com/opZywl/boo-christmas/blob/main/docs/pt-BR/PLAYING.md
+    about: Controles, regras, poderes e opções do endereço.

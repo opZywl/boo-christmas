@@ -1,0 +1,59 @@
+name: Report a bug
+description: Something in the game does not work as it should. / Algo no jogo não funciona como deveria.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! You can write in English or Portuguese. / Obrigado por avisar! Pode escrever em português.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen? / Onde aconteceu?
+      options:
+        - During a night / Durante uma noite
+        - Menus, results or language / Menus, resultado ou idioma
+        - Advent calendar or today's challenge / Calendário do Advento ou desafio de hoje
+        - Players online or ranking / Jogadores online ou ranking
+        - Sharing / Compartilhar
+        - Sound / Som
+        - Running it on my computer (abrir.cmd) / Abrir no meu computador (abrir.cmd)
+        - Other / Outro
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / O que aconteceu?
+      description: An image or a video helps a lot. / Uma imagem ou um vídeo ajuda muito.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce / Como reproduzir
+      placeholder: |
+        1. Started night ...
+        2. Closed a loop around ...
+        3. Pressed ...
+    validations:
+      required: true
+  - type: input
+    id: planet
+    attributes:
+      label: Planet and night / Planeta e noite
+      description: The planet's name is at the bottom of the title screen, on a computer. / O nome do planeta fica embaixo da tela inicial, no computador.
+      placeholder: pinecone-54, night 2
+  - type: input
+    id: device
+    attributes:
+      label: Device, browser and graphics card / Aparelho, navegador e placa de vídeo
+      placeholder: Windows 11, Chrome, Intel Iris Xe
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Errors / Erros
+      description: What the browser console shows (F12), if you can open it. / O que aparece no console do navegador (F12), se der para abrir.
+      render: shell
