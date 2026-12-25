@@ -9,9 +9,10 @@ WebGL 2, on a computer or a phone. There is nothing to install.
 
 ## The goal
 
-The lights have gone out on a snow-globe-sized planet, the Humbugs are loose and midnight is coming. Light the whole
-planet before midnight to save Christmas: three minutes on night one, a little longer as the planet grows. Then move on
-to a harder night.
+The lights have gone out on a snow-globe-sized planet, the Humbugs are loose and midnight is coming. Save Christmas
+before midnight, in one of two ways: light every last bulb by hand, or light 85% of them and close a loop round the
+**Great Tree**, which switches on all the rest. You have three minutes on night one, a little longer as the planet
+grows. Then move on to a harder night.
 
 ![Playing](assets/play.jpg)
 
@@ -27,6 +28,7 @@ to a harder night.
 | **Mute** | `M` | The speaker button | |
 | **Big globe** | `G`, or click the globe | Tap the globe | |
 | **Hide the HUD** | `H` during a night | | |
+| **Vibration** | | On phones that can vibrate, a button in the pause menu turns it off | |
 | **Players online** | `Tab` during a night (`Esc` closes it), or the ● online button | The ● online button, or Players online in the pause menu | Players online in the pause menu |
 | **Language** | The EN / PT buttons on the title screen or in the pause menu | The same buttons | The same buttons |
 
@@ -45,7 +47,13 @@ remembers the one you pick.
 | **The globe** | The bauble under the spirit meter is the whole planet. Pale dots are still dark, gold ones are lit, and Boo is always in the middle, so the direction of a dot from the middle is the direction to steer. Dimmer dots are round the far side. |
 | **Pointers** | Markers at the edge of the screen point at what you can't see: a Humbug chewing (the ring shows how long the lights have left), a power-up, a present, and the nearest dark things, rolled together with a count when they lie the same way. Stragglers get a pip of their own. |
 | **Your hat** | A Humbug that bumps you knocks your hat off. No hat, no lights, and if you dawdle, the Humbug will put it on and run. |
-| **Night after night** | Every star you earn carries over: you keep part of the string you gained, and fly a little faster, on the next night. The planet is bigger each night (for the first six), and it's somewhere new. |
+| **Great Tree** | It stands at the pole and fills with light as the planet does. At 85% its star starts to beat and a golden ring appears round it: loop it and the whole planet lights up. Fall below 77% and it goes back to sleep. |
+| **Burrows** | The Humbugs climb out of burrows in the snow, the purple rings on the globe. Loop a burrow to plug it with a present: fewer Humbugs come out for the rest of the night, and your string grows 3 m. |
+| **Hardshells** | From night 4 some Humbugs wear a golden shell. BOO only pushes them, and they put out two things at a time. Loop one on its feet for a golden present, or let a snowman make it dizzy. |
+| **Hoppers** | From night 6 the long-legged green ones jump out of your loop, once. BOO them first, or loop them again. |
+| **King Humbug** | Every third night the King wakes up halfway through. BOO makes him dizzy: each loop while he is dizzy takes one of his three hearts, and a loop while he stands takes two. Every hit makes him faster and calls more Humbugs, and he reopens burrows you plugged. Wrap him up and he gives back every light he ate, shuts every burrow and leaves a present worth 12 m of string. While he is up, the Great Tree asks for 95%. |
+| **Wishes** | From night 2, every night has three wishes, listed under the globe (on a phone, in the pause menu): an easy one, a harder one and a daring one. Each is worth 4,000 points. Grant all three and the next night starts with a wreath in your hands. |
+| **Night after night** | Every star you earn carries over: you keep part of the string you gained, and fly a little faster, on the next night. The planet is bigger each night (for the first six), and it's somewhere new. Your journey is saved in the browser after every night, so you can close the page and carry on tomorrow. **New journey**, on the title screen, starts over from night 1. |
 | **Biomes** | After Pine Hollow come the Frozen Lakes, Icicle Peaks, Sugarplum Fields and the Long Dark, in an order that depends on the planet's seed. Each is built from its own things: boats and penguins on the ice, chalets and crystals, lollipops and gingerbread houses, giant mushrooms and jack-o'-lanterns. |
 | **Landmarks** | Each of those four places has one landmark, marked ✦ at the edge of the screen. Light it and it gives you something, once a night: the **lighthouse** dazzles every Humbug on the planet, the **ice castle** freezes them where they stand, the **giant cake** is a long sugar rush, and the **clock tower** gives you back 15 seconds. |
 | **Weather** | A **blizzard**'s gusts push you about. **Clear skies** drop power-ups more often. In **heavy snow** the Humbugs wade slowly. In **freezing fog** you can't see far, so trust the globe. |
@@ -66,9 +74,11 @@ calendar**, on the title screen:
 - **Harder toward Christmas.** The first doors are gentle and the last ones are not.
 
 The button beside it, **Today's challenge** (or **Today's door**), plays today's planet in one tap. Everyone starts it
-with no points and the same string of lights, whatever they have won in the normal game, and can try as often as they
-like: the best score counts. It has a ranking of its own, in the **Today** tab of the players panel, and the normal game
+with no points and the same string of lights, whatever they have won in the normal game, meets the same Humbugs, wishes
+and power-ups, and can try as often as they like: the best score counts. It has a ranking of its own, in the **Today** tab of the players panel, and the normal game
 carries on from where you left it.
+
+The doors up to Christmas 2026 keep the rules their rankings were made with: no landmarks, burrows, King or wishes.
 
 ## Playing online
 

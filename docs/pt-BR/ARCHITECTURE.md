@@ -12,7 +12,10 @@ src/world.js      o planeta e tudo o que está em cima dele
 src/scenery/      as peças de cada bioma: árvores, casas, postes, objetos, o marco e o chão
 src/ghost.js      o Boo (shader do corpo, rosto, física do gorro)
 src/garland.js    o fio de luzinhas + detecção de laços
-src/humbugs.js    os Humbugs, e os bonecos de neve que jogam bolas de neve neles
+src/humbugs.js    os Humbugs, o Rei deles, e os bonecos de neve que jogam bolas de neve neles
+src/goals.js      os três pedidos da noite
+src/journey.js    a jornada salva no navegador entre uma visita e outra
+src/haptics.js    a vibração, nos celulares que têm
 src/presents.js   presentes
 src/pickups.js    power-ups na neve: estrela cadente, guirlanda, bengala de doce
 src/wreath.js     o anel-guia da guirlanda e a força que prende o Boo a ele
@@ -75,7 +78,12 @@ docs/             estes documentos, screenshots e a animação do README
   são quantizados para o tom em que a música está.
 - **É um fantasma.** Ele não tem colisão nenhuma. Quando algo sólido está na frente, você o vê *através* da coisa (uma
   segunda passada da mesma malha com o teste de profundidade invertido). Ele não faz sombra, mas o gorro faz.
-- **Os Humbugs** são besouros listrados como bala de hortelã. Desculpa.
+- **Os Humbugs** são besouros listrados como bala de hortelã. Desculpa. Quatro tipos dividem o mesmo corpo e uma pequena
+  máquina de estados (sair, passear, procurar, roer, perseguir, fugir, virado, tonto…); um tipo é uma linha de números em
+  `src/config.js` mais um material. O que sai do chão, e quando um power-up cai, é sorteado pela semente do planeta,
+  então todo mundo que joga o desafio do dia encontra os mesmos.
+- **As regras com que um ranking foi feito ficam.** `nightParams().classic` é verdadeiro nos desafios até o Natal de 2026,
+  e tudo o que veio depois (marcos, tocas, o Rei, os pedidos, o laço na Grande Árvore) consulta isso.
 - **A renderização** usa o pipeline de saída HDR embutido do three.js r187 (`outputBufferType` +
   `renderer.setEffects`): a cena é renderizada num alvo half-float com multisample, o bloom só pega valores acima de 1.0
   (então só brilha o que está realmente *aceso*), e depois vem o tone-mapping ACES.

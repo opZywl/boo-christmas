@@ -50,6 +50,7 @@ Open the dev tools on the game page and try:
 |---|---|
 | `boo.light(0.5)` | light half the planet (`boo.light(1)` wins the night) |
 | `boo.bug()` | spawn a Humbug |
+| `boo.king()` | wake the King Humbug |
 | `boo.pickup('wreath')` | drop a power-up: `'star'`, `'wreath'` or `'cane'` |
 | `boo.autopilot()` | let Boo play by himself |
 | `boo.night(3)` | jump to night 3 |

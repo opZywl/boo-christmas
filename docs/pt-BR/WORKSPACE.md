@@ -50,6 +50,7 @@ Abra as ferramentas de desenvolvedor na página do jogo e experimente:
 |---|---|
 | `boo.light(0.5)` | acende metade do planeta (`boo.light(1)` vence a noite) |
 | `boo.bug()` | faz aparecer um Humbug |
+| `boo.king()` | acorda o Rei Humbug |
 | `boo.pickup('wreath')` | solta um power-up: `'star'`, `'wreath'` ou `'cane'` |
 | `boo.autopilot()` | deixa o Boo jogar sozinho |
 | `boo.night(3)` | pula para a noite 3 |

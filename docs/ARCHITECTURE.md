@@ -12,7 +12,10 @@ src/world.js      the planet and everything standing on it
 src/scenery/      what each biome is built from: trees, houses, lamps, props, the landmark, the ground
 src/ghost.js      Boo (body shader, face, hat physics)
 src/garland.js    the string of lights + loop detection
-src/humbugs.js    the Humbugs, and the snowmen who throw snowballs at them
+src/humbugs.js    the Humbugs, their King, and the snowmen who throw snowballs at them
+src/goals.js      the three wishes of the night
+src/journey.js    the journey saved in the browser between visits
+src/haptics.js    vibration, on the phones that have it
 src/presents.js   presents
 src/pickups.js    power-ups lying in the snow: shooting star, wreath, candy cane
 src/wreath.js     the wreath's guide ring, and the pull that holds Boo to it
@@ -76,7 +79,12 @@ docs/             these documents, screenshots and the README animation
   currently in.
 - **It's a ghost.** It has no collision at all. When something solid is in front of it you see it *through* the thing
   (a second pass of the same mesh with the depth test inverted). It casts no shadow, but its hat does.
-- **Humbugs** are beetles striped like the mint. Sorry.
+- **Humbugs** are beetles striped like the mint. Sorry. Four kinds share one body and one small state machine (emerge,
+  wander, seek, gnaw, chase, flee, flipped, dizzy…); a kind is a row of numbers in `src/config.js` plus a material. What
+  comes out of the ground, and when a power-up falls, is drawn from the planet's seed, so everyone who plays the day's
+  challenge meets the same ones.
+- **The rules a ranking was made with stay.** `nightParams().classic` is true for the challenges up to Christmas 2026,
+  and everything that came later (landmarks, burrows, the King, wishes, the loop round the Great Tree) checks it.
 - **Rendering** uses three.js r187's built-in HDR output pipeline (`outputBufferType` + `renderer.setEffects`): the
   scene renders to a multisampled half-float target, bloom only picks up values above 1.0 (so only things that are
   actually *lit* glow), then ACES tone-mapping.

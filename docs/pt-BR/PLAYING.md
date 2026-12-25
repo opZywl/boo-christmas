@@ -10,8 +10,9 @@ recente com WebGL 2, no computador ou no celular. Não tem nada para instalar.
 ## O objetivo
 
 As luzes se apagaram num planeta do tamanho de um globo de neve, os Humbugs estão à solta e a meia-noite está chegando.
-Acenda o planeta inteiro antes da meia-noite para salvar o Natal: três minutos na primeira noite, um pouco mais conforme
-o planeta cresce. Depois, siga para uma noite mais difícil.
+Salve o Natal antes disso, de um destes dois jeitos: acenda cada luz com as próprias mãos, ou acenda 85% delas e feche
+um laço em volta da **Grande Árvore**, que acende todo o resto. São três minutos na primeira noite, um pouco mais
+conforme o planeta cresce. Depois, siga para uma noite mais difícil.
 
 ![Jogando](../assets/play-pt-BR.jpg)
 
@@ -30,6 +31,7 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 | **Mudo** | `M` | O botão do alto-falante | |
 | **Globo grande** | `G`, ou clique no globo | Toque no globo | |
 | **Esconder o HUD** | `H` durante a noite | | |
+| **Vibração** | | Nos celulares que vibram, um botão no menu de pausa desliga | |
 | **Jogadores online** | `Tab` durante a noite (`Esc` fecha), ou o botão ● online | O botão ● online, ou Jogadores online no menu de pausa | Jogadores online no menu de pausa |
 | **Idioma** | Os botões EN / PT na tela inicial ou no menu de pausa | Os mesmos botões | Os mesmos botões |
 
@@ -45,7 +47,13 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 | **O globo** | A bola de Natal embaixo do medidor de *espírito natalino* é o planeta inteiro. Pontos claros ainda estão apagados, os dourados já acenderam, e o Boo fica sempre no meio: a direção de um ponto a partir do centro é para onde ir. Pontos mais fracos estão do outro lado do planeta. |
 | **Indicadores** | Marcadores na borda da tela apontam o que você não vê: um Humbug roendo (o anel mostra quanto tempo as luzes ainda aguentam), um power-up, um presente e as coisas apagadas mais próximas, agrupadas com um número quando estão na mesma direção. Os que sobram ganham um marcador próprio. |
 | **O gorro** | Um Humbug que esbarra em você derruba o seu gorro. Sem gorro, sem luzes, e se você demorar, o Humbug coloca o gorro e foge. |
-| **Noite após noite** | Cada estrela conquistada continua valendo: você mantém parte do fio que ganhou e voa um pouco mais rápido na noite seguinte. O planeta cresce a cada noite (nas seis primeiras) e é sempre um lugar novo. |
+| **Grande Árvore** | Ela fica no polo e se enche de luz junto com o planeta. Com 85%, a estrela dela começa a pulsar e um anel dourado aparece em volta: dê um laço nela e o planeta inteiro acende. Se cair abaixo de 77%, ela volta a dormir. |
+| **Tocas** | Os Humbugs saem de tocas na neve, os anéis roxos no globo. Dê um laço numa toca para tampá-la com um presente: saem menos Humbugs pelo resto da noite, e o seu fio cresce 3 m. |
+| **Cascas-duras** | A partir da noite 4, alguns Humbugs têm uma casca dourada. O BOO só empurra, e eles apagam duas coisas de cada vez. Laceie um deles de pé para ganhar um presente dourado, ou deixe um boneco de neve deixá-lo tonto. |
+| **Saltadores** | A partir da noite 6, os verdes de pernas compridas pulam para fora do seu laço, uma vez. Dê um BOO antes, ou laceie de novo. |
+| **Rei Humbug** | A cada três noites, o Rei acorda no meio da noite. O BOO deixa ele tonto: cada laço enquanto ele está tonto tira um dos três corações, e um laço com ele de pé tira dois. A cada golpe ele fica mais rápido e chama mais Humbugs, e ele reabre tocas que você tampou. Embrulhe o Rei e ele devolve todas as luzes que comeu, fecha todas as tocas e deixa um presente que vale 12 m de fio. Enquanto ele está acordado, a Grande Árvore pede 95%. |
+| **Pedidos** | A partir da noite 2, cada noite tem três pedidos, listados embaixo do globo (no celular, no menu de pausa): um fácil, um mais difícil e um ousado. Cada um vale 4.000 pontos. Atenda os três e a próxima noite começa com uma guirlanda na mão. |
+| **Noite após noite** | Cada estrela conquistada continua valendo: você mantém parte do fio que ganhou e voa um pouco mais rápido na noite seguinte. O planeta cresce a cada noite (nas seis primeiras) e é sempre um lugar novo. A sua jornada fica salva no navegador depois de cada noite: pode fechar a página e continuar amanhã. **Nova jornada**, na tela inicial, recomeça da noite 1. |
 | **Biomas** | Depois do Vale dos Pinheiros vêm os Lagos Congelados, os Picos de Gelo, os Campos de Confeito e a Longa Escuridão, numa ordem que depende da semente do planeta. Cada um é montado com peças próprias: barcos e pinguins no gelo, chalés e cristais, pirulitos e casas de gengibre, cogumelos gigantes e abóboras iluminadas. |
 | **Marcos** | Cada um desses quatro lugares tem um marco, indicado por ✦ na borda da tela. Acenda e ele dá um presente, uma vez por noite: o **farol** deixa tontos todos os Humbugs do planeta, o **castelo de gelo** congela todos onde estiverem, o **bolo gigante** é uma onda de açúcar bem longa e a **torre do relógio** devolve 15 segundos. |
 | **Clima** | As rajadas da **nevasca** te empurram. O **céu limpo** solta power-ups com mais frequência. Na **neve forte** os Humbugs andam devagar. Na **névoa congelante** não dá para ver longe, então confie no globo. |
@@ -66,9 +74,12 @@ do Advento**, na tela inicial:
 - **Mais difícil perto do Natal.** As primeiras portas são tranquilas; as últimas, nem tanto.
 
 O botão ao lado, **Desafio de hoje** (ou **Porta de hoje**), joga o planeta do dia com um toque. Todo mundo começa sem
-pontos e com o mesmo fio de luzinhas, não importa o que já ganhou no jogo normal, e pode tentar quantas vezes quiser: vale
-a melhor pontuação. Ele tem um ranking só dele, na aba **Hoje** do painel de jogadores, e o jogo normal continua de onde
-você parou.
+pontos e com o mesmo fio de luzinhas, não importa o que já ganhou no jogo normal, encontra os mesmos Humbugs, pedidos e
+power-ups, e pode tentar quantas vezes quiser: vale a melhor pontuação. Ele tem um ranking só dele, na aba **Hoje** do
+painel de jogadores, e o jogo normal continua de onde você parou.
+
+As portas até o Natal de 2026 mantêm as regras com que os rankings delas foram feitos: sem marcos, tocas, Rei nem
+pedidos.
 
 ## Jogando online
 
