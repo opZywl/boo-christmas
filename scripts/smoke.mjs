@@ -214,6 +214,11 @@ async function smoke(browser, target) {
     const door = await page.evaluate(() => ({ state: window.boo.game.state, night: window.boo.game.night, seed: window.boo.game.seed, score: window.boo.game.score }));
     expect(door.state === 'play' && door.night === 2 && door.seed === 'daily-2026-12-03', `door 3: ${JSON.stringify(door)}`);
     await expectText('#banner h3', fill(PT['mode.advent'], { n: 3 }), 'door 3 in Portuguese');
+    const old = await page.evaluate(() => {
+      const W = window.boo.game.world;
+      return { lit: W.landmark.lit, counts: W.lightables.includes(W.landmark) };
+    });
+    expect(old.lit && !old.counts, `door 3 keeps the rules it was ranked with: ${JSON.stringify(old)}`);
     await page.evaluate(() => {
       window.boo.light(1);
       window.boo.step(9);
@@ -334,6 +339,19 @@ async function smoke(browser, target) {
       return { second, dpad };
     });
     expect(pads.second > 0.3 && pads.dpad < -0.3, `gamepads: ${JSON.stringify(pads)}`);
+
+    const gift = await page.evaluate(() => {
+      const g = window.boo.game;
+      const mark = g.world.landmark;
+      window.boo.bug();
+      window.boo.step(1);
+      const before = g.elapsed;
+      g._lightUp(mark, 0, 1, 1);
+      const given = { lighthouse: g.humbugs.list.some((b) => b.state === 'flipped'), castle: g.humbugs.frozen > 0, cake: g.rush > 0, clocktower: g.elapsed < before };
+      window.boo.step(1);
+      return { kind: mark.kind, lit: mark.lit, given: given[mark.kind] };
+    });
+    expect(gift.lit && gift.given, `the landmark of night 2: ${JSON.stringify(gift)}`);
 
     await page.evaluate(() => window.boo.game.togglePause(true));
     await page.waitForSelector('#pause:not(.hidden)', { timeout: 10000 });

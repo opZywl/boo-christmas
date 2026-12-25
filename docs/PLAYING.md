@@ -46,7 +46,8 @@ remembers the one you pick.
 | **Pointers** | Markers at the edge of the screen point at what you can't see: a Humbug chewing (the ring shows how long the lights have left), a power-up, a present, and the nearest dark things, rolled together with a count when they lie the same way. Stragglers get a pip of their own. |
 | **Your hat** | A Humbug that bumps you knocks your hat off. No hat, no lights, and if you dawdle, the Humbug will put it on and run. |
 | **Night after night** | Every star you earn carries over: you keep part of the string you gained, and fly a little faster, on the next night. The planet is bigger each night (for the first six), and it's somewhere new. |
-| **Biomes** | After Pine Hollow come the Frozen Lakes, Icicle Peaks, Sugarplum Fields and the Long Dark, in an order that depends on the planet's seed. |
+| **Biomes** | After Pine Hollow come the Frozen Lakes, Icicle Peaks, Sugarplum Fields and the Long Dark, in an order that depends on the planet's seed. Each is built from its own things: boats and penguins on the ice, chalets and crystals, lollipops and gingerbread houses, giant mushrooms and jack-o'-lanterns. |
+| **Landmarks** | Each of those four places has one landmark, marked ✦ at the edge of the screen. Light it and it gives you something, once a night: the **lighthouse** dazzles every Humbug on the planet, the **ice castle** freezes them where they stand, the **giant cake** is a long sugar rush, and the **clock tower** gives you back 15 seconds. |
 | **Weather** | A **blizzard**'s gusts push you about. **Clear skies** drop power-ups more often. In **heavy snow** the Humbugs wade slowly. In **freezing fog** you can't see far, so trust the globe. |
 
 ![Four of the biomes](assets/biomes.jpg)

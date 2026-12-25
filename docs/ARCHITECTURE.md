@@ -9,6 +9,7 @@ index.html        page + UI markup
 css/style.css     UI
 src/main.js       renderer, camera, rules, scoring, the flow of a night
 src/world.js      the planet and everything standing on it
+src/scenery/      what each biome is built from: trees, houses, lamps, props, the landmark, the ground
 src/ghost.js      Boo (body shader, face, hat physics)
 src/garland.js    the string of lights + loop detection
 src/humbugs.js    the Humbugs, and the snowmen who throw snowballs at them
@@ -58,6 +59,11 @@ docs/             these documents, screenshots and the README animation
   so nothing caches it; distances are world units and get divided by the radius where an angle is needed. A biome is a
   handful of numbers in `src/config.js`: how tall and how busy the terrain noise is, what gets planted, and a palette
   for snow, ice, fog, lights and aurora.
+- **A biome is also a kit.** `src/world.js` decides where things stand, from the seed; a file in `src/scenery/` says what
+  they are there: the shape of a tree, a house, a lamp and a snowman, the props that exist only in that place and its
+  landmark. Everything of one kind is a single instanced mesh, so a richer planet costs fewer draw calls than the first
+  version did. What the kits add is placed by a random stream of its own, so the trees and houses of an old seed stay
+  exactly where they were.
 - **Wind on a sphere has to go round something** (you can't comb a hairy ball flat), so a blizzard blows in circles
   about an axis square to where the night begins: full strength there, dying away toward the axis's two ends. The snow
   is carried round the same axis in its vertex shader.

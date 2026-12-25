@@ -9,6 +9,7 @@ index.html        página + marcação da interface
 css/style.css     interface
 src/main.js       renderizador, câmera, regras, pontuação, o fluxo de uma noite
 src/world.js      o planeta e tudo o que está em cima dele
+src/scenery/      as peças de cada bioma: árvores, casas, postes, objetos, o marco e o chão
 src/ghost.js      o Boo (shader do corpo, rosto, física do gorro)
 src/garland.js    o fio de luzinhas + detecção de laços
 src/humbugs.js    os Humbugs, e os bonecos de neve que jogam bolas de neve neles
@@ -58,6 +59,11 @@ docs/             estes documentos, screenshots e a animação do README
   guarda esse valor; distâncias são unidades do mundo e são divididas pelo raio quando se precisa de um ângulo. Um bioma
   é um punhado de números em `src/config.js`: altura e agitação do ruído do terreno, o que é plantado, e uma paleta para
   neve, gelo, névoa, luzes e aurora.
+- **Um bioma também é um kit.** O `src/world.js` decide onde cada coisa fica, a partir da semente; um arquivo em
+  `src/scenery/` diz o que ela é naquele lugar: a forma da árvore, da casa, do poste e do boneco de neve, os objetos que
+  só existem ali e o marco. Tudo o que é do mesmo tipo é uma malha instanciada só, então um planeta mais rico custa menos
+  chamadas de desenho do que a primeira versão. O que os kits acrescentam é colocado por um sorteio próprio, e assim as
+  árvores e casas de uma semente antiga continuam exatamente onde estavam.
 - **Vento numa esfera precisa girar em volta de algo** (não dá para pentear uma bola cabeluda sem redemoinho), então a
   nevasca sopra em círculos em volta de um eixo perpendicular ao ponto onde a noite começa: força total ali, sumindo
   perto das pontas do eixo. A neve é carregada em volta do mesmo eixo no vertex shader.

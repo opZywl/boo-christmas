@@ -46,7 +46,8 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 | **Indicadores** | Marcadores na borda da tela apontam o que você não vê: um Humbug roendo (o anel mostra quanto tempo as luzes ainda aguentam), um power-up, um presente e as coisas apagadas mais próximas, agrupadas com um número quando estão na mesma direção. Os que sobram ganham um marcador próprio. |
 | **O gorro** | Um Humbug que esbarra em você derruba o seu gorro. Sem gorro, sem luzes, e se você demorar, o Humbug coloca o gorro e foge. |
 | **Noite após noite** | Cada estrela conquistada continua valendo: você mantém parte do fio que ganhou e voa um pouco mais rápido na noite seguinte. O planeta cresce a cada noite (nas seis primeiras) e é sempre um lugar novo. |
-| **Biomas** | Depois do Vale dos Pinheiros vêm os Lagos Congelados, os Picos de Gelo, os Campos de Confeito e a Longa Escuridão, numa ordem que depende da semente do planeta. |
+| **Biomas** | Depois do Vale dos Pinheiros vêm os Lagos Congelados, os Picos de Gelo, os Campos de Confeito e a Longa Escuridão, numa ordem que depende da semente do planeta. Cada um é montado com peças próprias: barcos e pinguins no gelo, chalés e cristais, pirulitos e casas de gengibre, cogumelos gigantes e abóboras iluminadas. |
+| **Marcos** | Cada um desses quatro lugares tem um marco, indicado por ✦ na borda da tela. Acenda e ele dá um presente, uma vez por noite: o **farol** deixa tontos todos os Humbugs do planeta, o **castelo de gelo** congela todos onde estiverem, o **bolo gigante** é uma onda de açúcar bem longa e a **torre do relógio** devolve 15 segundos. |
 | **Clima** | As rajadas da **nevasca** te empurram. O **céu limpo** solta power-ups com mais frequência. Na **neve forte** os Humbugs andam devagar. Na **névoa congelante** não dá para ver longe, então confie no globo. |
 
 ![Quatro dos biomas](../assets/biomes-pt-BR.jpg)
