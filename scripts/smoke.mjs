@@ -216,9 +216,9 @@ async function smoke(browser, target) {
     await expectText('#banner h3', fill(PT['mode.advent'], { n: 3 }), 'door 3 in Portuguese');
     const old = await page.evaluate(() => {
       const W = window.boo.game.world;
-      return { lit: W.landmark.lit, counts: W.lightables.includes(W.landmark) };
+      return { lit: W.landmark.lit, counts: W.lightables.includes(W.landmark), wishes: window.boo.game.goals.list.length };
     });
-    expect(old.lit && !old.counts, `door 3 keeps the rules it was ranked with: ${JSON.stringify(old)}`);
+    expect(old.lit && !old.counts && !old.wishes, `door 3 keeps the rules it was ranked with: ${JSON.stringify(old)}`);
     await page.evaluate(() => {
       window.boo.light(1);
       window.boo.step(9);
@@ -353,6 +353,55 @@ async function smoke(browser, target) {
     });
     expect(gift.lit && gift.given, `the landmark of night 2: ${JSON.stringify(gift)}`);
 
+    const boss = await page.evaluate(() => {
+      const g = window.boo.game;
+      const before = { night: g.night, score: g.score };
+      window.boo.night(3);
+      window.boo.step(1);
+      const W = g.world;
+      const loop = (middle, reach) => {
+        const side = middle.clone().set(0, 1, 0).cross(middle).normalize();
+        const front = middle.clone().cross(side);
+        const a = reach / W.params.radius;
+        g.onLoop({
+          pts: Array.from({ length: 60 }, (_, i) => {
+            const turn = (i / 60) * Math.PI * 2;
+            return middle.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a) * Math.cos(turn)).addScaledVector(front, Math.sin(a) * Math.sin(turn)).normalize();
+          }),
+          bulbs: [],
+        });
+        window.boo.step(1);
+      };
+      g.humbugs.enabled = false;
+      loop(W.burrows[0].n, 4);
+      const plugged = W.burrows[0].closed && g.stats.plugged === 1;
+      window.boo.king();
+      window.boo.step(1);
+      const king = g.humbugs.king;
+      const hearts = [king.hearts];
+      while (g.humbugs.king && hearts.length < 5) {
+        loop(king.n.clone(), 4);
+        hearts.push(king.hearts);
+      }
+      window.boo.step(3);
+      const shut = W.burrows.every((hole) => hole.closed);
+      window.boo.light(0.9);
+      const ready = g.treeReady;
+      loop(W.pole, 6);
+      g.keeps = true;
+      g.online.ranked = true;
+      for (let i = 0; i < 2400 && g.state !== 'results'; i++) g.update(1 / 60, 1 / 60);
+      const saved = JSON.parse(localStorage.getItem('boomas.run') || 'null');
+      const end = { state: g.state, won: g.won, crowned: g.crowned, bonus: g.bonus, wishes: document.querySelectorAll('#res-goals li').length };
+      window.boo.night(before.night);
+      g.score = before.score;
+      window.boo.step(3);
+      return { plugged, hearts, shut, ready, end, saved: saved && { night: saved.night, seed: saved.seed } };
+    });
+    expect(boss.plugged && boss.shut && boss.hearts.at(-1) === 0, `burrows and the King: ${JSON.stringify(boss)}`);
+    expect(boss.ready && boss.end.state === 'results' && boss.end.won && boss.end.crowned && boss.end.bonus > 0 && boss.end.wishes === 3, `a loop round the Great Tree: ${JSON.stringify(boss)}`);
+    expect(boss.saved?.night === 4 && boss.saved.seed === 'ci-smoke', `the journey after night 3: ${JSON.stringify(boss)}`);
+
     await page.evaluate(() => window.boo.game.togglePause(true));
     await page.waitForSelector('#pause:not(.hidden)', { timeout: 10000 });
     expect((await text('#pause-info')).startsWith(PT['night.title'].replace('{n}', '2')), `pause in Portuguese: info reads "${await text('#pause-info')}"`);
@@ -371,6 +420,11 @@ async function smoke(browser, target) {
     await page.waitForFunction(() => window.boo, null, { timeout: 60000 });
     await expectText('#btn-start', fill(EN['title.playDoor'], { n: 11 }), 'a shared link');
     await expectText('#title-note', fill(EN['mode.beat'], { score: '5,000' }), 'a shared link');
+
+    await page.goto(`${base}?lang=en`, { waitUntil: 'load', timeout: 60000 });
+    await page.waitForFunction(() => window.boo, null, { timeout: 60000 });
+    await expectText('#btn-start', fill(EN['title.continue'], { n: 4 }), 'coming back to a saved journey');
+    await expectText('#btn-new', EN['title.new'], 'coming back to a saved journey');
 
     expect(!errors.length, `the page reported problems:\n    ${errors.join('\n    ')}`);
     console.log(`smoke ${name}: ok  (title ${titleColours} colours, night ${playColours} colours)  ${base}`);
