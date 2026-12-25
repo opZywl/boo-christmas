@@ -40,6 +40,7 @@ npx playwright install chromium     # once, for the browser test
 | `npm run build` | esbuild bundle in `dist/`: one minified file instead of 26 modules (215 kB gzipped instead of 525 kB) |
 | `npm run site` | builds the bundle and copies exactly what GitHub Pages serves into `_site/` |
 | `npm run test:e2e -- _site .` | the browser test on the published bundle and on the unbundled source, as CI runs it |
+| `SMOKE_GPU=1` before it | the same test in your own Chrome with the graphics card: seconds instead of minutes |
 
 ## The console API
 

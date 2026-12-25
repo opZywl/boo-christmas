@@ -369,7 +369,9 @@ async function smoke(browser, target) {
 
 mkdirSync(shots, { recursive: true });
 const server = targets.some((t) => !isUrl(t)) ? await startServer() : null;
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const software = { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] };
+const hardware = { channel: 'chrome', args: ['--ignore-gpu-blocklist'] };
+const browser = await chromium.launch(process.env.SMOKE_GPU ? hardware : software);
 let failed = 0;
 try {
   for (const target of targets) if (!(await smoke(browser, target))) failed++;
