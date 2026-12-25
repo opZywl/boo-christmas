@@ -21,7 +21,6 @@ export class Sky {
     this.domeMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      depthTest: false,
       fog: false,
       uniforms: {
         uTime: U.uTime,
@@ -36,6 +35,7 @@ export class Sky {
         void main(){
           vDir = position;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_Position.z = gl_Position.w * 0.999999;
         }`,
       fragmentShader: /* glsl */ `
         uniform float uTime;
@@ -174,6 +174,7 @@ export class Sky {
     );
     this.moon.position.copy(this.moonDir).multiplyScalar(520);
     this.moon.lookAt(0, 0, 0);
+    this.moon.renderOrder = RENDER_ORDER.moon;
     this.far.add(this.moon);
 
     // soft halo behind the moon
@@ -218,7 +219,7 @@ export class Sky {
     scene.add(this.atmo);
 
     // ---- snowfall (world-anchored, wraps in altitude) ---------------------
-    const FLAKES = (this.flakes = 22000); // how many are drawn depends on the planet's size and the weather
+    const FLAKES = (this.flakes = matchMedia('(pointer: coarse)').matches ? 22000 : 40000); // how many are drawn depends on the planet's size and the weather
     const fPos = new Float32Array(FLAKES * 3);
     const fDat = new Float32Array(FLAKES * 4);
     this.snowH = 26;
@@ -299,6 +300,10 @@ export class Sky {
     this.starMat.uniforms.uGain.value = W.stars;
     this.atmo.scale.setScalar(P.radius / CFG.grow.radius);
     this.atmoMat.uniforms.uColor.value.setRGB(B.atmo[0], B.atmo[1], B.atmo[2]);
+    this.moon.material.color.setRGB(B.moon.color[0], B.moon.color[1], B.moon.color[2]);
+    this.moon.scale.setScalar(B.moon.size);
+    this.halo.material.color.setHex(B.moon.halo);
+    this.halo.scale.setScalar(210 * B.moon.size);
     const s = this.snowMat.uniforms;
     s.uR.value = P.radius;
     s.uSize.value = W.flakeSize;

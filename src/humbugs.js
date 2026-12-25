@@ -102,6 +102,8 @@ export class Humbugs {
     this.spawnT = CFG.humbug.firstSpawn;
     this.enabled = false;
     this.calm = false; // night's over: stop causing trouble
+    this.frozen = 0;
+    this.frost = 0;
     this.thief = null; // the bug that is going for (or wearing) Boo's hat
     this.total = 0;
     // snowballs
@@ -124,6 +126,7 @@ export class Humbugs {
     this.spawnT = CFG.humbug.firstSpawn;
     this.total = 0;
     this.calm = false;
+    this.frozen = 0;
     this.thief = null;
     for (const s of this.balls) { s.active = false; s.mesh.visible = false; }
   }
@@ -206,6 +209,21 @@ export class Humbugs {
     b.flipped = false;
   }
 
+  freeze(time) {
+    this.frozen = time;
+    for (const b of this.list) {
+      if (b.target) { this.world.setGnaw(b.target, 0); b.target.claimed = null; b.target = null; }
+      if (b.state === 'seek' || b.state === 'gnaw' || b.state === 'chase') { b.state = 'wander'; b.t = 0; }
+    }
+  }
+
+  dazzle(n, time) {
+    for (const b of this.list) {
+      if (b.state === 'emerge') continue;
+      this.flip(b, time, 0.1 + Math.acos(clamp(b.n.dot(n), -1, 1)) * CFG.R * 0.03);
+    }
+  }
+
   /** Bugs for which test(n) is true (used for "is it inside the loop?"). */
   select(test) {
     return this.list.filter((b) => b.state !== 'wrapped' && b.state !== 'emerge' && test(b.n));
@@ -213,7 +231,7 @@ export class Humbugs {
 
   /** Up and about (not on its back, not struggling back onto its feet)? Catching one like this is worth more. */
   isLive(b) {
-    return b.state !== 'wrapped' && b.state !== 'recover' && !(b.state === 'flipped' && b.flipped);
+    return this.frozen <= 0 && b.state !== 'wrapped' && b.state !== 'recover' && !(b.state === 'flipped' && b.flipped);
   }
 
   /** Gift-wrap a bug. The game spawns the present. */
@@ -269,10 +287,13 @@ export class Humbugs {
   }
 
   update(dt, time, ghost, garland) {
-    const W = this.world, G = this.game, P = W.params;
+    const W = this.world, G = this.game, P = W.params, A = assets();
+    this.frozen = Math.max(0, this.frozen - dt);
+    this.frost += ((this.frozen > 0 ? 1 : 0) - this.frost) * Math.min(1, dt * 6);
+    A.bodyMat.emissive.setRGB(0.1 + this.frost * 0.12, 0.1 + this.frost * 0.55, 0.13 + this.frost * 1.1);
 
     // ---- spawning
-    if (this.enabled) {
+    if (this.enabled && this.frozen <= 0) {
       this.spawnT -= dt;
       const cap = Math.min(P.humbugCap, 1 + Math.floor(W.spirit * P.humbugCap * 1.6));
       if (this.spawnT <= 0) {
@@ -291,6 +312,11 @@ export class Humbugs {
       b.cutCool = Math.max(0, b.cutCool - dt);
       let walking = false;
       let scale = 1;
+      if (this.frozen > 0 && b.state !== 'wrapped' && b.state !== 'emerge') {
+        b.cutCool = Math.max(b.cutCool, 0.5);
+        if (Math.random() < dt * 5) G.onFrost(b);
+        continue;
+      }
 
       // a hat lying in the snow is irresistible
       if (!this.calm && !this.thief && ghost.hatState === 'ground' && ghost.hatT > 0.35 && (b.state === 'wander' || b.state === 'seek' || b.state === 'chase' || (b.state === 'flee' && b.t > 0.45)) && b.n.dot(ghost.hatN) > Math.cos(17 / CFG.R)) {
@@ -335,7 +361,7 @@ export class Humbugs {
           walking = true;
           tangentToward(b.n, o.n, _a);
           const d = Math.acos(clamp(b.n.dot(o.n), -1, 1)) * CFG.R;
-          const reach = o.type === 'house' ? 2.7 : o.type === 'lamp' ? 0.85 : 1.35;
+          const reach = o.reach || (o.type === 'house' ? 2.7 : o.type === 'lamp' ? 0.85 : 1.35);
           if (d <= reach) { b.state = 'gnaw'; b.t = 0; G.onGnawStart(b, o); }
           else this._steer(b, _a, speed, dt);
           break;

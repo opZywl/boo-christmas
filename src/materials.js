@@ -78,6 +78,13 @@ export function poolMaterial() {
           vColor = vec3(1.0);
         #endif
         gl_Position = projectionMatrix * viewMatrix * wp;
+        #ifdef USE_INSTANCING
+          vec3 at = (modelMatrix * instanceMatrix)[3].xyz;
+          float R = length(at);
+          float reach = (length(instanceMatrix[0].xyz) + 6.0) / R;
+          bool hidden = dot(at / R, normalize(cameraPosition)) < R / length(cameraPosition) - reach;
+          if (hidden || vColor.r + vColor.g + vColor.b < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        #endif
       }`,
     fragmentShader: /* glsl */ `
       uniform float uGain;
@@ -105,7 +112,10 @@ export function poolGeometry() {
 }
 
 export const RENDER_ORDER = {
-  sky: -100,
   terrain: -20,
   pools: -10,
+  // the sky goes last, behind everything already drawn: its aurora is the dearest thing on screen,
+  // and this way it is only worked out where the planet isn't in front of it
+  sky: 40,
+  moon: 41,
 };

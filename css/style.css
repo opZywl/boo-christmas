@@ -947,6 +947,10 @@ a.btn { display: inline-block; text-decoration: none; }
 .marker.gift.gold b { background: linear-gradient(90deg, transparent 4.5px, #ef3b55 4.5px 8.5px, transparent 8.5px), #ffc233; box-shadow: 0 -4px 0 -.5px #ffdf80; }
 
 /* power-ups waiting to be grabbed; the ring is how long they'll wait */
+.marker.mark { --mc: #8fe3ff; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 1; }
+.marker.mark u { background: linear-gradient(#ffffff, #b9ecff); border: 2px solid #fff; color: #1c4f9e; }
+.marker.mark b::before { content: "✦"; }
+.marker.mark i { inset: -8px; }
 .marker.star { --mc: #ffd257; --rc: #ffd257; z-index: 2; }
 .marker.star u { background: linear-gradient(#fff6c9, #ffd257); border: 2px solid #fff; color: #b56a00; }
 .marker.star b::before { content: "★"; }
@@ -1059,7 +1063,8 @@ a.btn { display: inline-block; text-decoration: none; }
 
 .banner { position: absolute; left: 50%; top: 31%; text-align: center; opacity: 0; transform: translate(-50%, -50%); width: 96vw; }
 .banner.on { animation: banner 2.8s cubic-bezier(.2, 1, .3, 1) both; }
-.banner.hold { animation: banner-in .7s cubic-bezier(.2, 1.3, .4, 1) both; }
+.banner.low { top: 85%; }
+.banner.low.on { animation-duration: 4.6s; }
 .banner h3 {
   margin: 0;
   font-size: clamp(36px, 7.4vw, 116px);

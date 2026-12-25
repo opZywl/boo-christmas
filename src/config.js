@@ -69,6 +69,8 @@ export const CFG = {
     speed: 1.45,
   },
 
+  landmark: { clock: 15, freeze: 9, rush: 16, dazzle: 6.5 },
+
   // what carries over from one night to the next
   progress: {
     keep: 0.4, // fraction of the string you gained tonight that you keep
@@ -104,6 +106,7 @@ export const CFG = {
 export const BIOMES = {
   pines: {
     name: 'Pine Hollow',
+    moon: { color: [0.9, 0.88, 0.8], size: 1, halo: 0x9fb8ff }, lump: 0xe9f0ff,
     terrain: { amp: 1, freq: 1 },
     mix: { villages: 1, groves: 1, loners: 1, snowmen: 1, lamps: 1, ponds: 2, pondR: [4.6, 6.4] },
     snow: [0.8, 0.87, 1.0], ice: [0.5, 0.8, 0.98], rock: null, tree: [1, 1, 1],
@@ -113,6 +116,7 @@ export const BIOMES = {
   },
   lakes: {
     name: 'the Frozen Lakes',
+    moon: { color: [0.8, 0.92, 1.0], size: 1.25, halo: 0x8fd0ff }, lump: 0xe2f2ff,
     terrain: { amp: 0.5, freq: 0.9 },
     mix: { villages: 1, groves: 0.7, loners: 0.8, snowmen: 1.6, lamps: 1.4, ponds: 7, pondR: [5.2, 8.4] },
     snow: [0.76, 0.9, 1.0], ice: [0.4, 0.78, 1.0], rock: null, tree: [0.86, 1.02, 1.12],
@@ -122,6 +126,7 @@ export const BIOMES = {
   },
   peaks: {
     name: 'Icicle Peaks',
+    moon: { color: [0.78, 0.86, 1.0], size: 0.8, halo: 0xa9b4ff }, lump: 0xe6ecff,
     terrain: { amp: 1.5, freq: 1.18 },
     mix: { villages: 1, groves: 0.8, loners: 1.25, snowmen: 0.8, lamps: 1, ponds: 1, pondR: [4.4, 5.6] },
     snow: [0.85, 0.9, 1.0], ice: [0.52, 0.76, 1.0], rock: [0.3, 0.38, 0.62], tree: [0.84, 0.95, 1.06],
@@ -131,6 +136,7 @@ export const BIOMES = {
   },
   sugar: {
     name: 'Sugarplum Fields',
+    moon: { color: [1.0, 0.7, 0.84], size: 1.35, halo: 0xff9fd6 }, lump: 0xffeaf6,
     terrain: { amp: 0.8, freq: 1.32 },
     mix: { villages: 1, groves: 0.9, loners: 1.5, snowmen: 1, lamps: 1.5, ponds: 2, pondR: [4.4, 6] },
     snow: [0.96, 0.86, 0.98], ice: [0.76, 0.7, 1.0], rock: null, tree: [1.04, 0.94, 1.06],
@@ -140,6 +146,7 @@ export const BIOMES = {
   },
   dark: {
     name: 'the Long Dark',
+    moon: { color: [1.0, 0.72, 0.36], size: 1.9, halo: 0xffa64d }, lump: 0xcfdcff,
     terrain: { amp: 0.65, freq: 0.8 },
     mix: { villages: 1.25, groves: 0.6, loners: 1.4, snowmen: 1.2, lamps: 1.2, ponds: 3, pondR: [4.6, 6.6] },
     snow: [0.7, 0.8, 1.0], ice: [0.42, 0.74, 0.92], rock: null, tree: [0.9, 1, 1],
@@ -155,6 +162,14 @@ export const WEATHER = {
   snow: { name: 'Heavy snow', note: 'the Humbugs wade through it slowly', flakes: 2.3, flakeSize: 1.35, fall: 0.7, wind: 1.2, fog: 1.25, stars: 0.5, aurora: 0.7, gust: 0, bugSpeed: 0.82, pickups: 1 },
   blizzard: { name: 'Blizzard', note: 'the gusts will push you about', flakes: 1.9, flakeSize: 1.1, fall: 1.5, wind: 9, fog: 1.45, stars: 0.35, aurora: 0.6, gust: 2.3, bugSpeed: 1, pickups: 1 },
   fog: { name: 'Freezing fog', note: 'you can\'t see far: trust the globe', flakes: 0.5, flakeSize: 1, fall: 0.6, wind: 0.6, fog: 1.75, stars: 0.4, aurora: 0.5, gust: 0, bugSpeed: 1, pickups: 1 },
+};
+
+const CLASSIC_UNTIL = '2026-12-25';
+
+/** Challenges played before the landmarks arrived keep the rules their ranking was made with. */
+const isClassic = (seed) => {
+  const day = /^daily-(\d{4}-\d{2}-\d{2})$/.exec(seed);
+  return !!day && day[1] <= CLASSIC_UNTIL;
 };
 
 /** Which biome and weather night N gets. Night one is always the classic; after that it depends on the seed. */
@@ -177,6 +192,7 @@ export function nightParams(n, seed = '') {
   const area = (radius * radius) / (G.radius * G.radius); // how much more ground there is than on night one
   return {
     biomeKey: plan.biome, weatherKey: plan.weather, biome, weather,
+    classic: isClassic(String(seed)),
     radius, area,
     duration: CFG.night.duration + step * G.secondsPerNight,
     humbugCap: Math.min(2 + n, 9),

@@ -49,8 +49,8 @@ const STREAK_TIME = 7;
 // chewing Humbugs, the power-up, presents, groups of dark things, and single stragglers.
 // (More slots than will ever show at once: the UI rolls pointers that lie the same way into one,
 // and caps how many groups it shows.)
-const SLOT = { bug: 0, bugN: 4, pick: 4, gift: 5, giftN: 3, group: 8, groupN: 6, bulb: 14, bulbN: 6 };
-const MARKER_SLOTS = 20;
+const SLOT = { bug: 0, bugN: 4, pick: 4, gift: 5, giftN: 3, group: 8, groupN: 6, bulb: 14, bulbN: 6, mark: 20 };
+const MARKER_SLOTS = 21;
 const QUALITY = { min: 0.55, step: 0.15, window: 2.2, slow: 1 / 43, good: 1 / 52, gain: 0.9, tries: 2, wait: 6, maxWait: 90 };
 const PAUSED_FRAME = 0.1;
 const TITLE_BOO = 0.34;
@@ -718,6 +718,12 @@ class Game {
     const brief = [];
     const note = t('weatherNote.' + P.weatherKey);
     if (note) brief.push(`<b>${t('weather.' + P.weatherKey)}</b>: ${note}.`);
+    const mark = W.landmark && !P.classic ? W.landmark.kind : '';
+    if (mark && !this.seen['mark_' + mark]) {
+      this.seen['mark_' + mark] = true;
+      brief.length = 0;
+      brief.push(t('mark.hint.' + mark));
+    }
     if (carried) {
       const pct = Math.round((this.prog.speed - 1) * 100);
       brief.push(t('night.carry', { m: Math.round(this.prog.len), speed: pct > 0 ? t('night.carrySpeed', { pct }) : '' }));
@@ -782,20 +788,30 @@ class Game {
 
     if (win) {
       W.great.starTarget = 1;
+      this.after(0.9, () => this._goldenWave());
       this.flash = 0.55;
       this.audio.fanfare();
-      this.ui.banner(t('banner.saved'), t('banner.savedSub'));
+      this.ui.banner(t('banner.saved'), t('banner.savedSub'), true);
       this.humbugs.list.slice().forEach((b, i) => this.after(0.4 + i * 0.16, () => this._wrapBug(b, i, 1, 1, true)));
       for (let i = 0; i < 20; i++) this.after(0.7 + i * 0.33 + Math.random() * 0.2, () => this._firework(2.6));
       this.after(1.2, () => this.audio.toll(0, 0.22));
     } else {
-      this.ui.banner(t('banner.midnight'), t('banner.midnightSub', { pct: Math.round(spirit * 100) }));
+      this.ui.banner(t('banner.midnight'), t('banner.midnightSub', { pct: Math.round(spirit * 100) }), true);
       for (let i = 0; i < 4; i++) this.audio.toll(i * 1.25, 0.3);
       this.audio.sad();
       const n = Math.round(spirit * 8);
       for (let i = 0; i < n; i++) this.after(1.2 + i * 0.45, () => this._firework(2.0));
     }
     this.after(win ? 7.4 : 5.6, () => this.showResults());
+  }
+
+  _goldenWave() {
+    const W = this.world;
+    W.onWave = (o) => {
+      const big = o.big || o.type === 'house';
+      this.fx.burst(o.top, o.n, big ? 16 : 6, CFG.bulbColors, { speed: big ? 9 : 6, life: 0.9, size: big ? 0.62 : 0.46 });
+    };
+    W.wave();
   }
 
   _firework(power) {
@@ -990,6 +1006,7 @@ class Game {
       this.ui.popup(g.headWorld(_v, 2.3), 'BOO!', 'boo', 0.85);
       this.fx.burst(g.pos, g.p, 30, [[1.4, 2.2, 4.2], [3, 3.2, 3.6]], { speed: 12, life: 0.5, size: 0.42, gravity: 2, drag: 2.6, spread: 1.6, upBias: 0.1 });
       const flipped = this.humbugs.boo(n, rad);
+      W.life?.boo(n, rad);
       for (const o of W.near(n, rad)) {
         const delay = Math.acos(clamp(o.n.dot(n), -1, 1)) * CFG.R * 0.04;
         this.after(delay, () => {
@@ -1110,15 +1127,35 @@ class Game {
     if (!W.setLit(o, true)) return;
     this.addScore(Math.round(100 * mult * streakMul), o.top);
     this.audio.ding(i);
-    this.fx.burst(o.top, o.n, o.type === 'house' ? 24 : 14, CFG.bulbColors, { speed: 6.5, life: 0.8, size: 0.36 });
-    const warm = o.type === 'snowman' ? [0.5, 0.85, 1.5] : [1.4, 0.85, 0.3];
-    this.fx.ring(o.n, W, warm, 0.5, o.type === 'house' ? 6.5 : 4.2, 0.55, 0.3);
+    const mark = o.type === 'landmark', big = o.big || o.type === 'house';
+    this.fx.burst(o.top, o.n, mark ? 70 : big ? 24 : 14, CFG.bulbColors, { speed: mark ? 11 : 6.5, life: mark ? 1.3 : 0.8, size: mark ? 0.5 : 0.36 });
+    const c = W.poolC[o.pool], k = 1.4 / Math.max(c[0], c[1], c[2]);
+    this.fx.ring(o.n, W, o.type === 'snowman' ? [0.5, 0.85, 1.5] : [c[0] * k, c[1] * k, c[2] * k], 0.5, mark ? 15 : big ? 6.5 : 4.2, mark ? 0.9 : 0.55, 0.3);
     if (o.type === 'tree') this.fx.snowPuff(o.top, o.n, 5, 2.4, 0.8);
+    if (mark) this._landmarkGift(o);
     if (o.type === 'snowman' && !this.seen.snowman) {
       this.seen.snowman = true;
       this.ui.hint(t('hint.snowman'), 6);
     }
     this._spiritChanged();
+  }
+
+  _landmarkGift(o) {
+    const g = this.ghost, W = this.world, L = CFG.landmark;
+    this.audio.starPower();
+    this.fx.addShake(0.5);
+    this.flash = 0.35;
+    if (o.used) return;
+    o.used = true;
+    if (o.kind === 'clocktower') {
+      this.elapsed = Math.max(0, this.elapsed - L.clock);
+      this.warned = this.warned && this.duration - this.elapsed <= 30;
+    } else if (o.kind === 'castle') this.humbugs.freeze(L.freeze);
+    else if (o.kind === 'cake') { this.rush = L.rush; this.rushFull = L.rush; this.audio.rush(); }
+    else if (o.kind === 'lighthouse') this.humbugs.dazzle(o.n, L.dazzle);
+    this.fx.ring(o.n, W, [1.6, 1.3, 0.5], 1, 30, 1.4, 0.14);
+    g.celebrate(1);
+    this.after(1.2, () => { if (this.state === 'play') this.ui.popup(g.headWorld(_v, 3.4), t('mark.gift.' + o.kind), 'combo', 2.4); });
   }
 
   _wrapBug(b, i, mult, streakMul, quiet = false, live = false) {
@@ -1195,6 +1232,11 @@ class Game {
     this.ui.lost();
     this.fx.snowPuff(o.top, o.n, 6, 1.6, 0.9, [0.28, 0.28, 0.38]);
     this._spiritChanged();
+  }
+
+  onFrost(b) {
+    _v.copy(b.group.position).addScaledVector(b.n, Math.random() * 1.1);
+    this.fx.twinkle(_v, [1.4, 2.6, 4.2], 0.28, 0.7, null, 0);
   }
 
   onBugFlip(b) {
@@ -1383,7 +1425,7 @@ class Game {
         this.ui.hint(t('hint.wreathHeld', { action: t(this.touch ? 'key.tapIt' : 'key.pressE') }), 9);
       }
     } else {
-      this.rush = CFG.cane.time;
+      this.rush = this.rushFull = CFG.cane.time;
       this.audio.rush();
       this.ui.popup(g.headWorld(_v, 3.4), t('pop.cane'), 'combo', 1.9);
     }
@@ -1489,7 +1531,7 @@ class Game {
     b.length = 0;
     if (this.power > 0) b.push({ kind: 'star', p: this.power / CFG.star.time });
     if (this.wreath.on) b.push({ kind: 'wreath', p: 1 - this.wreath.t / this.wreath.dur });
-    if (this.rush > 0) b.push({ kind: 'cane', p: this.rush / CFG.cane.time });
+    if (this.rush > 0) b.push({ kind: 'cane', p: this.rush / this.rushFull });
     this.ui.setBuffs(b);
   }
 
@@ -1522,6 +1564,8 @@ class Game {
       // a power-up waiting to be grabbed, with how long it will wait
       const it = this.pickups.item;
       if (it.state === 'idle') this._mark(SLOT.pick, it.pos, it.kind, false, true, 1 - it.t / CFG.pickup.linger);
+      const mark = W.landmark;
+      if (mark && !mark.lit && !W.params.classic) this._mark(SLOT.mark, mark.top, 'mark', false, true);
       // presents lying in the snow
       k = 0;
       for (const p of this.presents.list) {
@@ -1630,10 +1674,10 @@ class Game {
     } else {
       // finale: pull right out and drift around the whole glowing planet
       const k = CFG.R / CFG.grow.radius; // a bigger planet needs a longer lens
-      const d = 124 * k * (1 + tall * 0.75);
+      const d = 132 * k * (1 + tall * 0.75);
       const lat = 0.62;
       out.pos.set(Math.cos(c.orbit) * Math.cos(lat) * d, Math.sin(lat) * d, Math.sin(c.orbit) * Math.cos(lat) * d);
-      out.target.set(0, 15 * k, 0);
+      out.target.set(0, (2 + tall * 6) * k, 0);
       out.up.set(0, 1, 0);
       out.fov = 40;
     }
@@ -1845,6 +1889,7 @@ class Game {
     this.garland.update(dt, this.time, g);
     this.humbugs.update(dt, this.time, g, this.garland);
     this.presents.update(dt, this.time, g);
+    W.clock = clamp(this.elapsed / this.duration);
     W.update(dt, this.time);
     this._ambient(dt);
     this._timers(dt);

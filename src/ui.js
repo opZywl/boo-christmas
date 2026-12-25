@@ -299,16 +299,17 @@ export class UI {
     if (seconds > 0) this.hintTimer = setTimeout(() => this.hintEl.classList.remove('on'), seconds * 1000);
   }
 
-  banner(title, sub = '', hold = false) {
+  banner(title, sub = '', low = false) {
     const el = this.bannerEl;
     el.innerHTML = `<h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}`;
-    el.classList.remove('on', 'hold');
+    el.classList.remove('on');
+    el.classList.toggle('low', low);
     void el.offsetWidth;
-    el.classList.add(hold ? 'hold' : 'on');
+    el.classList.add('on');
   }
 
   clearBanner() {
-    this.bannerEl.classList.remove('on', 'hold');
+    this.bannerEl.classList.remove('on');
     this.bannerEl.textContent = '';
   }
 
