@@ -94,7 +94,7 @@ for (const lang of langs) {
 }
 const usedKeys = new Map();
 const useKey = (key, from) => { if (!usedKeys.has(key)) usedKeys.set(key, from); };
-for (const [, key] of html.matchAll(/\sdata-i18n(?:-html|-aria|-title)?="([^"]+)"/g)) useKey(key, 'index.html');
+for (const [, key] of html.matchAll(/\sdata-i18n(?:-html|-touch|-aria|-title)?="([^"]+)"/g)) useKey(key, 'index.html');
 const keyPrefixes = [...new Set(Object.keys(base).map((key) => key.split('.')[0]))].join('|');
 const keyRe = new RegExp(`'((?:${keyPrefixes})(?:\\.\\w+)+)'(?!\\s*\\+)`, 'g');
 for (const file of appModules) {

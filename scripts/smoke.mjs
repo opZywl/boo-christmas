@@ -164,7 +164,7 @@ async function smoke(browser, target) {
     await shot('1-title');
 
     await page.waitForFunction(() => document.getElementById('online-count').textContent === '2', null, { timeout: 10000 });
-    await page.keyboard.press('Tab');
+    await page.click('#btn-online');
     await page.waitForSelector('#players:not(.hidden)', { timeout: 5000 });
     expect((await page.locator('#players-list li').count()) === 2, 'players: the online list should show the 2 players from the board');
     await page.fill('#players-nick', 'Smoke Test');
@@ -277,10 +277,63 @@ async function smoke(browser, target) {
     await expectText('#res-title', PT['res.title3'], 'results in Portuguese');
     await shot('3-results');
 
-    await page.click('#btn-next');
+    await page.waitForFunction(() => document.activeElement?.id === 'btn-next', null, { timeout: 5000 });
+    await page.keyboard.press('Enter');
     await page.evaluate(() => window.boo.step(3));
     now = await game();
     expect(now.state === 'play' && now.night === 2, `after Next night: expected night 2 in play, got ${JSON.stringify(now)}`);
+
+    const midnight = await page.evaluate(() => {
+      const g = window.boo.game;
+      const { night, score } = g;
+      const left = g.world.clusters.reduce((a, b) => (b.members.length > a.members.length ? b : a)).members;
+      for (const o of g.world.lightables) if (!left.includes(o)) g.world.setLit(o, true);
+      window.boo.step(0.5);
+      const middle = left.reduce((sum, o) => sum.add(o.n), left[0].n.clone().set(0, 0, 0)).normalize();
+      const side = middle.clone().cross(g.ghost.p).normalize();
+      const front = middle.clone().cross(side);
+      const reach = 13 / 30;
+      const pts = Array.from({ length: 60 }, (_, i) => {
+        const turn = (i / 60) * Math.PI * 2;
+        return middle.clone().multiplyScalar(Math.cos(reach))
+          .addScaledVector(side, Math.sin(reach) * Math.cos(turn))
+          .addScaledVector(front, Math.sin(reach) * Math.sin(turn))
+          .normalize();
+      });
+      g.elapsed = g.duration - 0.05;
+      g.onLoop({ pts, bulbs: [] });
+      window.boo.step(2);
+      const lastLoop = { state: g.state, won: g.won };
+      window.boo.night(night);
+      g.score = score;
+      window.boo.step(1);
+      g.elapsed = g.duration - 0.05;
+      window.boo.step(1);
+      const noLoop = { state: g.state, won: g.won };
+      window.boo.night(night);
+      window.boo.step(3);
+      return { lastLoop, noLoop };
+    });
+    expect(midnight.lastLoop.won === true, `a loop closed just before midnight: ${JSON.stringify(midnight.lastLoop)}`);
+    expect(midnight.noLoop.won === false && midnight.noLoop.state !== 'play', `midnight without a loop: ${JSON.stringify(midnight.noLoop)}`);
+
+    const pads = await page.evaluate(() => {
+      const g = window.boo.game;
+      const real = navigator.getGamepads;
+      const pad = (x, y, held = []) => ({ axes: [x, y], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: held.includes(i) })) });
+      const use = (list) => {
+        navigator.getGamepads = () => list;
+        g.input.poll();
+      };
+      use([pad(0, 0), pad(0.9, 0)]);
+      const second = g.input.update(0, 0).x;
+      use([pad(0, 0, [14])]);
+      const dpad = g.input.update(0, 0).x;
+      navigator.getGamepads = real;
+      g.input.poll();
+      return { second, dpad };
+    });
+    expect(pads.second > 0.3 && pads.dpad < -0.3, `gamepads: ${JSON.stringify(pads)}`);
 
     await page.evaluate(() => window.boo.game.togglePause(true));
     await page.waitForSelector('#pause:not(.hidden)', { timeout: 10000 });
