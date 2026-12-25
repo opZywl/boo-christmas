@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Boo-christmas — be the Christmas spirit. Literally.</title>
 <meta name="description" content="A tiny three.js game about a little ghost in a Santa hat, stringing fairy lights around a snow-globe planet before midnight. No image or audio assets — it's all code.">
 <meta name="author" content="Lucas Lima (opZywl)">
@@ -95,7 +95,7 @@
       <kbd class="boo-key">E</kbd>
     </button>
 
-    <div id="hint" class="hint"></div>
+    <div id="hint" class="hint" role="status"></div>
 
     <div class="br">
       <div id="lights" class="pill small" title="How much string you have. Presents add more." data-i18n-title="hud.lightsTitle">
@@ -118,7 +118,7 @@
   </div>
 
   <div id="popups"></div>
-  <div id="banner" class="banner"></div>
+  <div id="banner" class="banner" role="status"></div>
 
   <!-- ───────────── title ───────────── -->
   <section id="title" class="screen title">
@@ -138,8 +138,9 @@
       </div>
       <ul class="howto">
         <li>
-          <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="22" y="4" width="20" height="30" rx="10" fill="none" stroke="#fff" stroke-width="3"/><line x1="32" y1="9" x2="32" y2="17" stroke="#ffd257" stroke-width="3" stroke-linecap="round"/><path d="M6 24l7-6v12zM58 24l-7-6v12zM32 46l-6-7h12z" fill="#bfe3ff"/></svg>
-          <p data-i18n-html="title.howFloat"><b>Float</b> — Boo follows your mouse. <kbd>WASD</kbd> / arrows / touch work too.</p>
+          <svg class="for-touch" viewBox="0 0 64 48" aria-hidden="true"><path d="M27 45c-4-5-9-10-10-14-.6-2.6 2.2-4 4.2-2.2L26 33V9.5a4 4 0 0 1 8 0V23l9 2.2c3 .8 4.6 3 4.2 6L45 45z" fill="#f4f8ff" stroke="#0b1030" stroke-width="2.5" stroke-linejoin="round"/><path d="M19.5 13a10.5 10.5 0 0 1 21 0" fill="none" stroke="#ffd257" stroke-width="3" stroke-linecap="round"/><path d="M4 22l7-6v12zM60 22l-7-6v12z" fill="#bfe3ff"/></svg>
+          <svg class="for-mouse" viewBox="0 0 64 48" aria-hidden="true"><rect x="22" y="4" width="20" height="30" rx="10" fill="none" stroke="#fff" stroke-width="3"/><line x1="32" y1="9" x2="32" y2="17" stroke="#ffd257" stroke-width="3" stroke-linecap="round"/><path d="M6 24l7-6v12zM58 24l-7-6v12zM32 46l-6-7h12z" fill="#bfe3ff"/></svg>
+          <p data-i18n-html="title.howFloat" data-i18n-touch="title.howFloatTouch"><b>Float</b> — Boo follows your mouse. <kbd>WASD</kbd> / arrows / touch work too.</p>
         </li>
         <li>
           <svg viewBox="0 0 64 48" aria-hidden="true"><ellipse cx="32" cy="25" rx="26" ry="18" fill="none" stroke="#bfe3ff" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round"/><circle cx="8" cy="19" r="3.4" fill="#ef3b55"/><circle cx="20" cy="9.5" r="3.4" fill="#ffd257"/><circle cx="44" cy="9.5" r="3.4" fill="#22b07a"/><circle cx="56" cy="19" r="3.4" fill="#5aa0ff"/><circle cx="50" cy="38" r="3.4" fill="#ff7ac0"/><circle cx="14" cy="38" r="3.4" fill="#ffd257"/><path d="M32 12l9 13h-5l7 10H21l7-10h-5z" fill="#22b07a"/><rect x="30" y="35" width="4" height="5" fill="#8a5a3c"/></svg>
@@ -147,11 +148,11 @@
         </li>
         <li>
           <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M21 44V23c0-9 5-15 11-15s11 6 11 15v21l-4-4-3.5 4-3.5-4-3.5 4-3.5-4z" fill="#f4f8ff"/><ellipse cx="28" cy="22" rx="2.2" ry="3.4" fill="#0b1030"/><ellipse cx="36" cy="22" rx="2.2" ry="3.4" fill="#0b1030"/><ellipse cx="32" cy="30" rx="2.8" ry="3.6" fill="#0b1030"/><path d="M12 14l-7-4M10 26H2M52 14l7-4M54 26h8M14 37l-6 4M50 37l6 4" stroke="#ffd257" stroke-width="3" stroke-linecap="round"/></svg>
-          <p data-i18n-html="title.howBoo"><b>Boo!</b> — <kbd>Space</kbd> or click flips the Humbugs. Then loop them to gift-wrap them.</p>
+          <p data-i18n-html="title.howBoo" data-i18n-touch="title.howBooTouch"><b>Boo!</b> — <kbd>Space</kbd> or click flips the Humbugs. Then loop them to gift-wrap them.</p>
         </li>
       </ul>
       <div class="title-tools">
-        <button id="btn-online" class="online-pill" type="button" aria-label="Players online (Tab)" data-i18n-aria="online.open"><i class="dot"></i><b id="online-count">0</b><span data-i18n="online.word">online</span><em id="online-me">Play online</em><kbd>Tab</kbd></button>
+        <button id="btn-online" class="online-pill" type="button" aria-label="Players online" data-i18n-aria="online.open"><i class="dot"></i><b id="online-count">0</b><span data-i18n="online.word">online</span><em id="online-me">Play online</em></button>
         <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="lang.aria">
           <button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="pt-BR" aria-pressed="false">PT</button>
         </div>
@@ -161,9 +162,9 @@
   </section>
 
   <!-- ───────────── pause ───────────── -->
-  <section id="pause" class="screen dim hidden">
+  <section id="pause" class="screen dim hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <div class="card snowcap">
-      <h2 data-i18n="pause.title">Paused</h2>
+      <h2 id="pause-title" data-i18n="pause.title">Paused</h2>
       <p class="sub" data-i18n-html="pause.sub">The Humbugs are waiting patiently.<br><small>(They are not.)</small></p>
       <p class="info" id="pause-info"></p>
       <div class="row">
@@ -181,7 +182,7 @@
   </section>
 
   <!-- ───────────── results ───────────── -->
-  <section id="results" class="screen dim hidden">
+  <section id="results" class="screen dim hidden" role="dialog" aria-modal="true" aria-labelledby="res-title" aria-describedby="res-sub">
     <div class="card snowcap wide">
       <div class="stars" id="stars">
         <svg viewBox="0 0 48 48"><path d="M24 3l6.2 13.4 14.6 1.8-10.8 10 2.8 14.4L24 35.4 11.2 42.6 14 28.2 3.2 18.2l14.6-1.8z"/></svg>
@@ -202,7 +203,7 @@
       </dl>
       <p class="keep" id="res-keep"></p>
       <p class="best" id="res-best"></p>
-      <p class="online-note" id="res-online"></p>
+      <p class="online-note" id="res-online" aria-live="polite"></p>
       <div class="row">
         <button id="btn-next" class="btn">Next night →</button>
         <button id="btn-retry" class="btn alt" data-i18n="res.retry">Haunt it again</button>
@@ -213,7 +214,7 @@
     </div>
   </section>
 
-  <section id="players" class="screen dim hidden" aria-labelledby="players-title" data-keep-tab>
+  <section id="players" class="screen dim hidden" role="dialog" aria-modal="true" aria-labelledby="players-title" data-keep-tab>
     <div class="card snowcap wide players-card">
       <button id="btn-players-close" class="players-close" type="button" aria-label="Close" data-i18n-aria="online.close">×</button>
       <h2 id="players-title" data-i18n="online.title">Players</h2>
@@ -239,7 +240,7 @@
     </div>
   </section>
 
-  <section id="advent" class="screen dim hidden" aria-labelledby="advent-title" data-keep-tab>
+  <section id="advent" class="screen dim hidden" role="dialog" aria-modal="true" aria-labelledby="advent-title" data-keep-tab>
     <div class="card snowcap wide advent-card">
       <button id="btn-advent-close" class="players-close" type="button" aria-label="Close" data-i18n-aria="online.close">×</button>
       <h2 id="advent-title" data-i18n="mode.adventTitle">Advent calendar</h2>
@@ -249,7 +250,7 @@
     </div>
   </section>
 
-  <section id="share" class="screen dim hidden" aria-labelledby="share-title" data-keep-tab>
+  <section id="share" class="screen dim hidden" role="dialog" aria-modal="true" aria-labelledby="share-title" data-keep-tab>
     <div class="card snowcap share-card">
       <button id="btn-share-close" class="players-close" type="button" aria-label="Close" data-i18n-aria="online.close">×</button>
       <h2 id="share-title" data-i18n="res.share">Share</h2>

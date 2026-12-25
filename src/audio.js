@@ -49,9 +49,21 @@ export class AudioEngine {
   /** Must be called from a user gesture. Safe to call repeatedly. */
   start() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return;
     }
+    if (this.broken) return;
+    try {
+      this._open();
+    } catch (err) {
+      console.warn('audio:', err);
+      clearInterval(this.timer);
+      this.ctx = null;
+      this.broken = true;
+    }
+  }
+
+  _open() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const ctx = (this.ctx = new AC());
@@ -110,7 +122,7 @@ export class AudioEngine {
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
       if (document.hidden) this.ctx.suspend();
-      else { this.ctx.resume(); this.nextTime = this.ctx.currentTime + 0.1; }
+      else { this.ctx.resume().catch(() => {}); this.nextTime = this.ctx.currentTime + 0.1; }
     });
   }
 

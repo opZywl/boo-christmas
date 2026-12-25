@@ -141,6 +141,7 @@ export class Fx {
     this.puffs = new Particles(scene, 1500, false);
     this.rings = [];
     this.fills = [];
+    this.fillPool = [];
     this.rockets = [];
     this.shake = 0;
 
@@ -286,7 +287,8 @@ export class Fx {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('aPlane', new THREE.BufferAttribute(pl, 2));
     g.setIndex(idx);
-    const mat = this.fillMat();
+    const mat = this.fillPool.pop() || this.fillMat();
+    mat.uniforms.uT.value = 0;
     mat.uniforms.uColor.value.setRGB(color[0], color[1], color[2]);
     const mesh = new THREE.Mesh(g, mat);
     mesh.frustumCulled = false;
@@ -330,7 +332,7 @@ export class Fx {
       if (f.t >= 1) {
         this.scene.remove(f.mesh);
         f.mesh.geometry.dispose();
-        f.mesh.material.dispose();
+        this.fillPool.push(f.mesh.material);
         this.fills.splice(i, 1);
       }
     }

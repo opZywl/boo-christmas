@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CFG } from './config.js';
 import { clamp, tangentToward } from './utils.js';
 import { applyStatic, clock24, num, t, times } from './i18n.js';
+import { view } from './view.js';
 
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -12,6 +13,9 @@ const BUFFS = ['star', 'wreath', 'cane'];
 // each kind may show at the edge at once. (The globe is the full picture; these are just the headlines.)
 const MERGE = { dark: 200, bug: 120, gift: 160 };
 const MAX_EDGE = { dark: 2, bug: 2, gift: 1 };
+const PAD = { bug: 46, star: 46, wreath: 46, cane: 46, group: 38, bulb: 35, gift: 28, hat: 50 };
+const APART = 43;
+const HAT_APART = 55;
 const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
 const _t = new THREE.Vector3();
@@ -117,7 +121,7 @@ export class UI {
 
   _buildGarland() {
     const svg = this.garland;
-    const w = window.innerWidth, H = 76;
+    const w = view.w, H = 76;
     svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
     let swags = Math.max(2, Math.round(w / 310));
     if (swags % 2) swags++;
@@ -219,6 +223,7 @@ export class UI {
 
   setMuted(m) {
     $('btn-mute').classList.toggle('off', m);
+    $('btn-mute').setAttribute('aria-pressed', String(m));
   }
 
   /** Which power-ups are running. list: [{ kind: 'star' | 'wreath' | 'cane', p: fraction of its time left }] */
@@ -269,10 +274,14 @@ export class UI {
 
   setOnlineNote(text, good, action = null) {
     const el = $('res-online');
-    el.textContent = text;
     el.classList.toggle('off', !good);
-    el.classList.toggle('link', !!action);
-    el.onclick = action;
+    if (!action) { el.textContent = text; return; }
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'note-link';
+    link.textContent = text;
+    link.addEventListener('click', () => { this.sound('click'); action(); });
+    el.replaceChildren(link);
   }
 
   setShareNote(text) { $('res-share').textContent = text; }
@@ -286,6 +295,7 @@ export class UI {
     if (!html) { this.hintEl.classList.remove('on'); return; }
     this.hintEl.innerHTML = html;
     this.hintEl.classList.add('on');
+    this._zoneT = -1e9;
     if (seconds > 0) this.hintTimer = setTimeout(() => this.hintEl.classList.remove('on'), seconds * 1000);
   }
 
@@ -299,6 +309,23 @@ export class UI {
 
   clearBanner() {
     this.bannerEl.classList.remove('on', 'hold');
+    this.bannerEl.textContent = '';
+  }
+
+  notice(text, link = '') {
+    const fade = this.fade;
+    fade.classList.toggle('on', !!text);
+    fade.classList.toggle('still', !!text);
+    if (!text) return;
+    const span = document.createElement('span');
+    span.textContent = text;
+    if (link) {
+      const a = document.createElement('a');
+      a.href = '';
+      a.textContent = link;
+      span.append(document.createElement('br'), a);
+    }
+    fade.replaceChildren(span);
   }
 
   /** Floating text pinned to a point in the world. */
@@ -318,6 +345,13 @@ export class UI {
 
   // ------------------------------------------------------------ screens
 
+  titleGap() {
+    const from = (el) => { let y = 0; for (let e = el; e && e !== this.title; e = e.offsetParent) y += e.offsetTop; return y; };
+    const top = this.title.querySelector('.title-top'), start = $('btn-start');
+    const gap = { top: from(top) + top.offsetHeight, bottom: from(start) };
+    return gap.bottom > gap.top ? gap : null;
+  }
+
   setStartLabel(text, note = '') {
     $('start-label').textContent = text;
     $('title-note').textContent = note;
@@ -332,7 +366,7 @@ export class UI {
   setSeed(seed) { $('seed-label').textContent = seed; }
 
   showResults(r) {
-    if (!r) { this.results.classList.add('hidden'); return; }
+    if (!r) { cancelAnimationFrame(this._counting); this.results.classList.add('hidden'); return; }
     $('res-title').textContent = r.title;
     $('res-mode').textContent = r.mode || '';
     $('btn-next').hidden = !!r.challenge;
@@ -356,6 +390,21 @@ export class UI {
       if (i < r.stars) stars[i].classList.add('on');
     }
     this.results.classList.remove('hidden');
+    this._countUp(r.score);
+  }
+
+  _countUp(total) {
+    const el = $('st-score');
+    cancelAnimationFrame(this._counting);
+    if (total < 100 || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const from = performance.now();
+    const step = (now) => {
+      const k = clamp((now - from) / 1100);
+      el.textContent = num(Math.round(total * (1 - (1 - k) ** 3)));
+      if (k < 1) this._counting = requestAnimationFrame(step);
+    };
+    el.textContent = '0';
+    this._counting = requestAnimationFrame(step);
   }
 
   // ------------------------------------------------------------ per-frame
@@ -368,7 +417,7 @@ export class UI {
    * the planet means nothing.
    */
   _edge(worldPos, camera, m, frame = null) {
-    const w = window.innerWidth, h = window.innerHeight, cx = w / 2, cy = h / 2;
+    const w = view.w, h = view.h, cx = w / 2, cy = h / 2, safe = view.safe;
     let x, y, lost = false; // lost = can't be seen at all: over the horizon, or behind the camera
     const len = worldPos.length();
     if (frame && camera.position.dot(worldPos) < len * (CFG.R - 0.4)) {
@@ -386,14 +435,15 @@ export class UI {
     const e = this._e;
     // keep clear of the garland along the top. (The rest of the HUD — buttons, the globe, a
     // notification if one is showing — is dodged piece by piece in setMarkers, wherever it is.)
-    const top = m + 64, bottom = h - m - 8;
-    e.on = !lost && x > m && x < w - m && y > top && y < bottom;
+    const top = m + 64 + safe.t, bottom = h - m - 8 - safe.b, left = m + safe.l, right = w - m - safe.r;
+    e.on = !lost && x > left && x < right && y > top && y < bottom;
     e.ang = 90;
     if (!e.on) {
       let dx = x - cx, dy = y - cy;
       if (lost) { const l = Math.hypot(dx, dy) || 1; dx = (dx / l) * w; dy = (dy / l) * w; }
       const ky = dy > 0 ? (bottom - cy) / Math.max(1, dy) : (cy - top) / Math.max(1, -dy);
-      const k = Math.min(1, (cx - m) / Math.max(1, Math.abs(dx)), ky);
+      const kx = dx > 0 ? (right - cx) / Math.max(1, dx) : (cx - left) / Math.max(1, -dx);
+      const k = Math.min(1, kx, ky);
       e.ang = (Math.atan2(dy, dx) * 180) / Math.PI;
       x = cx + dx * k; y = cy + dy * k;
     }
@@ -404,9 +454,11 @@ export class UI {
   /** Where to point when the hat has been knocked off (null hides the marker). */
   setHatArrow(worldPos, camera, frame = null) {
     const el = this.hatArrow;
-    if (!worldPos) { el.classList.add('hidden'); return; }
+    if (!worldPos) { el.classList.add('hidden'); this._hatXY = null; return; }
     const e = this._edge(worldPos, camera, 56, frame);
     if (e.on) e.y -= 74; // hover above the hat, pointing down at it
+    this._dodge(e, PAD.hat, 34, this._zones(), []);
+    this._hatXY = [e.x, e.y, HAT_APART];
     el.style.transform = `translate(${e.x.toFixed(1)}px, ${e.y.toFixed(1)}px)`;
     el.style.setProperty('--a', e.ang.toFixed(1) + 'deg');
     el.classList.remove('hidden');
@@ -419,13 +471,49 @@ export class UI {
       this._zoneT = now;
       const out = this._zoneRects;
       out.length = 0;
+      this._hintBox = null;
       for (const el of this._zoneEls) {
         if (el === this.hintEl && !el.classList.contains('on')) continue;
         const r = el.getBoundingClientRect();
         if (r.width > 0) out.push(r);
+        if (el === this.hintEl) this._hintBox = r;
       }
     }
     return this._zoneRects;
+  }
+
+  _free(x, y, pad, zones, placed) {
+    for (const z of zones) if (x > z.left - pad && x < z.right + pad && y > z.top - pad && y < z.bottom + pad) return false;
+    for (let i = 0; i < placed.length; i += 3) if (Math.abs(placed[i] - x) < placed[i + 2] && Math.abs(placed[i + 1] - y) < placed[i + 2]) return false;
+    return true;
+  }
+
+  _dodge(s, pad, m, zones, placed) {
+    if (this._free(s.x, s.y, pad, zones, placed)) return;
+    const { w, h, safe } = view;
+    const xs = [s.x], ys = [s.y];
+    for (const z of zones) {
+      xs.push(z.left - pad, z.right + pad);
+      ys.push(z.top - pad, z.bottom + pad);
+    }
+    for (let i = 0; i < placed.length; i += 3) {
+      const r = placed[i + 2] + 3;
+      xs.push(placed[i] - r, placed[i] + r);
+      ys.push(placed[i + 1] - r, placed[i + 1] + r);
+    }
+    let best = Infinity, bx = s.x, by = s.y;
+    for (const x of xs) {
+      if (x < m + safe.l || x > w - m - safe.r) continue;
+      for (const y of ys) {
+        const d = (x - s.x) ** 2 + (y - s.y) ** 2;
+        if (d >= best || y < m + 34 + safe.t || y > h - m - safe.b || !this._free(x, y, pad, zones, placed)) continue;
+        best = d;
+        bx = x;
+        by = y;
+      }
+    }
+    s.x = bx;
+    s.y = by;
   }
 
   /**
@@ -440,9 +528,12 @@ export class UI {
    * too many, it is the earlier ones that are kept.
    */
   setMarkers(items, camera, frame = null) {
-    const zones = this._zones(), w = window.innerWidth, h = window.innerHeight, S = this._marks || (this._marks = []);
+    const zones = this._zones(), { w, h } = view, S = this._marks || (this._marks = []);
     const count = this._edgeCount || (this._edgeCount = { dark: 0, bug: 0, gift: 0 });
     count.dark = count.bug = count.gift = 0;
+    const placed = this._placed || (this._placed = []), small = h <= 560 || w <= 720 ? 0.84 : 1;
+    placed.length = 0;
+    if (this._hatXY) placed.push(...this._hatXY);
     // pass 1: where does each one go, and is it showing?
     for (let i = 0; i < items.length; i++) {
       const it = items[i], s = S[i] || (S[i] = { show: false, on: false, x: 0, y: 0, ang: 0, n: 0, kind: '', fam: '', p: 0 });
@@ -455,11 +546,8 @@ export class UI {
       s.kind = it.kind; s.p = it.p; s.n = it.n || 1; s.ang = e.ang; s.x = e.x;
       s.fam = it.kind === 'group' || it.kind === 'bulb' ? 'dark' : it.kind.startsWith('gift') ? 'gift' : it.kind === 'bug' ? 'bug' : '';
       s.y = e.on ? e.y - 46 : e.y;
-      // slide out from under the HUD: down from anything in the top half, up from anything below
-      for (const z of zones) {
-        if (s.x > z.left - 24 && s.x < z.right + 24 && s.y > z.top - 24 && s.y < z.bottom + 24) s.y = z.top + z.bottom < h ? z.bottom + 24 : z.top - 24;
-      }
-      if (s.on) continue;
+      const pad = (PAD[s.kind.split(' ')[0]] || 40) * small;
+      if (s.on) { this._dodge(s, 20, 16, zones, []); continue; }
       if (s.fam) {
         // Pointers of a kind that lie the same way from the edge of the screen are rolled into
         // one, with a count (and, for chewing Humbugs, the most urgent of their countdowns)...
@@ -476,13 +564,8 @@ export class UI {
         // ...and only so many of each kind show at once: the nearest, or the most urgent
         if (merged || ++count[s.fam] > MAX_EDGE[s.fam]) { s.show = false; continue; }
       }
-      // two different pointers on the same spot: shuffle this one along the edge
-      for (let j = 0; j < i; j++) {
-        const o = S[j];
-        if (!o.show || o.on || Math.abs(o.x - s.x) > 40 || Math.abs(o.y - s.y) > 40) continue;
-        if (s.x < 60 || s.x > w - 60) s.y = o.y + (o.y + 46 < h - 60 ? 46 : -46);
-        else s.x = o.x + (o.x + 46 < w - 60 ? 46 : -46);
-      }
+      this._dodge(s, pad, pad * 0.6, zones, placed);
+      placed.push(s.x, s.y, APART);
     }
     // pass 2: put them there
     for (let i = 0; i < items.length; i++) {
@@ -514,7 +597,8 @@ export class UI {
   }
 
   update(dt, camera) {
-    const w = window.innerWidth, h = window.innerHeight;
+    const { w, h } = view, box = this._hintBox;
+    const roof = box && box.top < h / 2 ? Math.min(h * 0.5, box.bottom + 72) : 0;
     for (let i = this.popups.length - 1; i >= 0; i--) {
       const p = this.popups[i];
       p.t -= dt;
@@ -529,7 +613,7 @@ export class UI {
       if (p.keep) {
         if (_v.z > 1) { x = w / 2; y = h * 0.3; }
         x = clamp(x, w * 0.2, w * 0.8);
-        y = clamp(y, h * 0.24, h * 0.66);
+        y = clamp(y, Math.max(h * 0.24, x > box?.right ? 0 : roof), h * 0.66);
       } else if (_v.z > 1) { p.el.style.transform = 'translate(-999px,-999px)'; continue; }
       p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }

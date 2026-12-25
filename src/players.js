@@ -1,6 +1,7 @@
 import { num, onLang, t } from './i18n.js';
 import { challengeFor } from './modes.js';
 import { GITHUB_PATTERN } from './online.js';
+import { topScreen } from './screens.js';
 import { drawWorld } from './worldmap.js';
 
 const $ = (id) => document.getElementById(id);
@@ -70,11 +71,10 @@ export class Players {
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (e.code === 'Tab') {
-        if (e.target instanceof Element && e.target.closest('input, textarea, [data-keep-tab]')) return;
-        if (document.querySelector('#advent:not(.hidden), #share:not(.hidden)')) return;
+        if (topScreen()) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        this.toggle();
+        this.open();
       } else if (e.code === 'Escape' && this.isOpen) {
         e.preventDefault();
         e.stopImmediatePropagation();

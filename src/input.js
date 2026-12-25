@@ -1,6 +1,7 @@
 // Keyboard, mouse-follow, touch and gamepad → one move vector + a few edge-triggered actions.
 import * as THREE from 'three';
 import { clamp } from './utils.js';
+import { view } from './view.js';
 
 const MOVE_KEYS = {
   KeyW: [0, 1], ArrowUp: [0, 1],
@@ -17,13 +18,15 @@ export class Input {
     this.move = new THREE.Vector2();
     this.pointer = { x: 0, y: 0, active: false, touch: false, id: -1 };
     this.taps = new Map(); // pointerId → where/when a finger went down (a quick lift is a tap)
+    this.booAt = null;
     this.mode = 'pointer'; // pointer | keys | pad | stick
     this.enabled = true;
-    this.events = { boo: false, pause: false, mute: false, any: false, photo: false, globe: false, wreath: false };
+    this.events = { boo: false, pause: false, mute: false, any: false, photo: false, globe: false, wreath: false, ok: false, back: false, start: false };
     this.look = new THREE.Vector2(); // pointer in -1..1, for the ghost's eyes on the title screen
     this.onGlobe = null; // optional (x, y) => boolean: is this screen point on the minimap?
-    this._padBoo = false;
-    this._padUse = false;
+    this.pad = { x: 0, y: 0, mag: 0, boo: false, use: false, start: false, ok: false, back: false, nx: 0, ny: 0 };
+    this.padActive = false;
+    this.nav = null;
     // Touch screens get a thumb-stick (see .stick in the CSS). A touch that begins on it steers
     // like a joystick, measured from where the thumb went down; a touch anywhere else on the
     // screen still steers toward the finger, as before. So both ways work, with nothing to set.
@@ -31,11 +34,17 @@ export class Input {
     this._wireStick();
 
     window.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
-      if (e.target instanceof Element && e.target.closest('input, textarea, [data-keep-tab]')) return;
+      this.padActive = false;
+      const on = e.target instanceof Element ? e.target : document.body;
+      if (on.closest('input, textarea')) return;
+      const way = MOVE_KEYS[e.code];
+      if (way && e.code.startsWith('Arrow')) { this.nav = { x: way[0], y: -way[1] }; e.preventDefault(); }
+      if (e.repeat || on.closest('[data-keep-tab]')) return;
+      const confirm = e.code === 'Space' || e.code === 'Enter';
+      if (confirm && on.closest('button, a[href]')) return;
       this.events.any = true;
-      if (MOVE_KEYS[e.code]) { this.keys.add(e.code); this.mode = 'keys'; e.preventDefault(); return; }
-      if (e.code === 'Space' || e.code === 'Enter') { this.events.boo = true; e.preventDefault(); }
+      if (way) { this.keys.add(e.code); this.mode = 'keys'; e.preventDefault(); return; }
+      if (confirm) { this.events.boo = true; this.booAt = null; e.preventDefault(); }
       else if (e.code === 'Escape' || e.code === 'KeyP') this.events.pause = true;
       else if (e.code === 'KeyM') this.events.mute = true;
       else if (e.code === 'KeyH') this.events.photo = true;
@@ -53,22 +62,27 @@ export class Input {
       const p = this.pointer;
       if (e.pointerId === this.stick.id) { this._moveStick(e.clientX, e.clientY); return; }
       if (e.pointerType === 'mouse') {
-        if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) > 3) this.mode = 'pointer';
+        if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) > 3) { this.mode = 'pointer'; this.padActive = false; }
         p.active = true; p.touch = false; p.id = -1;
-      } else if (e.pointerId !== p.id) return;
+      } else {
+        const tap = this.taps.get(e.pointerId);
+        if (tap) { tap.lx = e.clientX; tap.ly = e.clientY; }
+        if (e.pointerId !== p.id) return;
+      }
       p.x = e.clientX; p.y = e.clientY;
-      this.look.set((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+      this.look.set((e.clientX / view.w) * 2 - 1, -((e.clientY / view.h) * 2 - 1));
     });
     surface.addEventListener('pointerdown', (e) => {
       const p = this.pointer;
       this.events.any = true;
+      this.padActive = false;
       const globe = !!(this.onGlobe && this.onGlobe(e.clientX, e.clientY));
       if (e.pointerType === 'mouse') {
         p.x = e.clientX; p.y = e.clientY;
-        if (e.button === 0) this.events[globe ? 'globe' : 'boo'] = true;
+        if (e.button === 0) this._tap(globe, e);
         return;
       }
-      this.taps.set(e.pointerId, { t: performance.now(), x: e.clientX, y: e.clientY, globe });
+      this.taps.set(e.pointerId, { t: performance.now(), x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, globe });
       if (!globe && p.id === -1) {
         p.id = e.pointerId; p.touch = true; p.active = true; this.mode = 'pointer';
         p.x = e.clientX; p.y = e.clientY;
@@ -82,9 +96,15 @@ export class Input {
       this.taps.delete(e.pointerId);
       // a quick tap is a BOO (or, on the minimap, a zoom)
       if (tap && e.type === 'pointerup' && performance.now() - tap.t < 220 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 14) {
-        this.events[tap.globe ? 'globe' : 'boo'] = true;
+        this._tap(tap.globe, e);
       }
-      if (e.pointerId === p.id) { p.active = false; p.id = -1; }
+      if (e.pointerId !== p.id) return;
+      p.active = false; p.id = -1;
+      for (const [id, other] of this.taps) {
+        if (other.globe) continue;
+        p.id = id; p.x = other.lx; p.y = other.ly; p.active = true;
+        break;
+      }
     };
     surface.addEventListener('pointerup', up);
     surface.addEventListener('pointercancel', up);
@@ -92,6 +112,11 @@ export class Input {
     document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.pointer.active = false; });
     document.addEventListener('mouseleave', () => { if (!this.pointer.touch) this.pointer.active = false; });
     surface.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  _tap(globe, e) {
+    this.events[globe ? 'globe' : 'boo'] = true;
+    if (!globe) this.booAt = { x: e.clientX, y: e.clientY };
   }
 
   // ---------------------------------------------------------------- the thumb-stick
@@ -151,6 +176,47 @@ export class Input {
     return v;
   }
 
+  takeNav() {
+    const n = this.nav;
+    this.nav = null;
+    return n;
+  }
+
+  poll() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const was = this.pad;
+    const now = { x: 0, y: 0, mag: 0, boo: false, use: false, start: false, ok: false, back: false, nx: 0, ny: 0 };
+    let dx = 0, dy = 0;
+    for (const pad of pads) {
+      if (!pad) continue;
+      const down = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
+      const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0, mag = Math.hypot(ax, ay);
+      if (mag > now.mag) { now.mag = mag; now.x = ax; now.y = ay; }
+      now.ok = now.ok || down(0);
+      now.back = now.back || down(1);
+      now.use = now.use || down(2) || down(3);
+      now.start = now.start || down(9);
+      dx += (down(15) ? 1 : 0) - (down(14) ? 1 : 0);
+      dy += (down(13) ? 1 : 0) - (down(12) ? 1 : 0);
+    }
+    now.boo = now.ok || now.back;
+    if (now.mag <= 0.22 && (dx || dy)) { now.mag = 1; now.x = dx / Math.hypot(dx, dy); now.y = dy / Math.hypot(dx, dy); }
+    const push = now.mag > (was.nx || was.ny ? 0.35 : 0.6);
+    if (push) {
+      if (Math.abs(now.x) > Math.abs(now.y)) now.nx = Math.sign(now.x);
+      else now.ny = Math.sign(now.y);
+      if (now.nx !== was.nx || now.ny !== was.ny) this.nav = { x: now.nx, y: now.ny };
+    }
+    if (now.boo && !was.boo) { this.events.boo = true; this.booAt = null; }
+    if (now.use && !was.use) this.events.wreath = true;
+    if (now.start && !was.start) this.events.start = true;
+    if (now.ok && !was.ok) this.events.ok = true;
+    if (now.back && !was.back) this.events.back = true;
+    if (now.boo || now.use || now.start || push) this.padActive = true;
+    if ((now.boo && !was.boo) || (now.use && !was.use) || (now.start && !was.start)) this.events.any = true;
+    this.pad = now;
+  }
+
   /**
    * @param ox, oy  where pointer steering is measured from, in CSS pixels (the middle of the screen,
    *                which is where the camera keeps the ghost)
@@ -159,27 +225,11 @@ export class Input {
     const m = this.move.set(0, 0);
     if (!this.enabled) return m;
 
-    // gamepad
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    for (const pad of pads) {
-      if (!pad) continue;
-      const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
-      const mag = Math.hypot(ax, ay);
-      if (mag > 0.22) {
-        this.mode = 'pad';
-        m.set(ax, -ay).multiplyScalar(Math.min(1, (mag - 0.2) / 0.7) / mag);
-      } else if (this.mode === 'pad') {
-        m.set(0, 0);
-      }
-      // the bottom two face buttons BOO; the top two use a wreath you are carrying
-      const pressed = pad.buttons.slice(0, 2).some((b) => b && b.pressed);
-      if (pressed && !this._padBoo) { this.events.boo = true; this.events.any = true; }
-      this._padBoo = pressed;
-      const use = pad.buttons.slice(2, 4).some((b) => b && b.pressed);
-      if (use && !this._padUse) { this.events.wreath = true; this.events.any = true; }
-      this._padUse = use;
-      if (this.mode === 'pad') return m;
+    if (this.pad.mag > 0.22) {
+      this.mode = 'pad';
+      return m.set(this.pad.x, -this.pad.y).multiplyScalar(Math.min(1, (this.pad.mag - 0.2) / 0.7) / this.pad.mag);
     }
+    if (this.mode === 'pad') return m;
 
     // the thumb-stick, while a thumb is on it
     const s = this.stick;
@@ -210,7 +260,7 @@ export class Input {
       const dx = p.x - ox, dy = -(p.y - oy);
       const dist = Math.hypot(dx, dy);
       const dead = p.touch ? 18 : 30;
-      const full = Math.min(window.innerWidth, window.innerHeight) * (p.touch ? 0.16 : 0.2);
+      const full = Math.min(view.w, view.h) * (p.touch ? 0.16 : 0.2);
       if (dist > dead) {
         const mag = clamp((dist - dead) / Math.max(1, full - dead));
         m.set((dx / dist) * mag, (dy / dist) * mag);

@@ -9,6 +9,17 @@ const BOARD_MS = 30000;
 const RETRY_MS = 60000;
 const SUBMIT_TRIES = 3;
 const SUBMIT_BACKOFF_MS = 2500;
+const REQUEST_MS = 8000;
+
+function deadline(ms) {
+  if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) return AbortSignal.timeout(ms);
+  const gate = new AbortController();
+  setTimeout(() => gate.abort(), ms);
+  return gate.signal;
+}
+
+const entries = (list) => (Array.isArray(list) ? list.filter((p) => p && typeof p === 'object') : []);
+const people = (list) => entries(list).map((p) => ({ ...p, nick: String(p.nick ?? '') }));
 
 const read = (key) => {
   try {
@@ -89,9 +100,9 @@ export class Online {
   }
 
   async _request(path, init) {
-    const res = await fetch(`${API}/${path}`, { ...init, mode: 'cors', credentials: 'omit' });
-    const data = await res.json().catch(() => ({}));
-    return { ok: res.ok, status: res.status, data };
+    const res = await fetch(`${API}/${path}`, { ...init, mode: 'cors', credentials: 'omit', signal: deadline(REQUEST_MS) });
+    const data = await res.json().catch(() => null);
+    return { ok: res.ok, status: res.status, data: data && typeof data === 'object' ? data : {} };
   }
 
   _down() {
@@ -109,9 +120,9 @@ export class Online {
     try {
       const res = await this._request(fresh ? `board?t=${Date.now()}` : 'board', { method: 'GET', cache: fresh ? 'no-store' : 'default' });
       if (!res.ok) return this._down();
-      this.players = Array.isArray(res.data.online) ? res.data.online : [];
-      this.leaderboard = Array.isArray(res.data.leaderboard) ? res.data.leaderboard : [];
-      this.spots = Array.isArray(res.data.map) ? res.data.map : [];
+      this.players = people(res.data.online);
+      this.leaderboard = people(res.data.leaderboard);
+      this.spots = entries(res.data.map);
       this.available = true;
       this._emit();
     } catch {
@@ -124,7 +135,7 @@ export class Online {
       const query = `challenge?seed=${encodeURIComponent(seed)}${fresh ? `&t=${Date.now()}` : ''}`;
       const res = await this._request(query, { method: 'GET', cache: fresh ? 'no-store' : 'default' });
       if (!res.ok) return null;
-      const list = Array.isArray(res.data.leaderboard) ? res.data.leaderboard : [];
+      const list = people(res.data.leaderboard);
       return { seed, players: res.data.players || list.length, leaderboard: list };
     } catch {
       return null;
@@ -147,7 +158,7 @@ export class Online {
         if (res.status >= 500) this._down();
         return { ok: false, error: res.data.error || 'network' };
       }
-      this.players = Array.isArray(res.data.online) ? res.data.online : this.players;
+      if (Array.isArray(res.data.online)) this.players = people(res.data.online);
       this.available = true;
       this._emit();
       return { ok: true };

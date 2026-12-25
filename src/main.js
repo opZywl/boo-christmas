@@ -24,6 +24,8 @@ import { dayKey, fromUrl, linkTo, saveRecord, season } from './modes.js';
 import { canShareNatively, makeCard, nativeShare, SharePanel } from './share.js';
 import { Online } from './online.js';
 import { Players } from './players.js';
+import { Screens } from './screens.js';
+import { resetZoom, view } from './view.js';
 import {
   clamp, lerp, TAU, RNG, anyTangent, gnomonic, pointInPoly, polyArea, easeInOutCubic,
   tangentToward, projectTangent, offsetOnSphere, quatFromUpYaw,
@@ -49,6 +51,11 @@ const STREAK_TIME = 7;
 // and caps how many groups it shows.)
 const SLOT = { bug: 0, bugN: 4, pick: 4, gift: 5, giftN: 3, group: 8, groupN: 6, bulb: 14, bulbN: 6 };
 const MARKER_SLOTS = 20;
+const QUALITY = { min: 0.55, step: 0.15, window: 2.2, slow: 1 / 43, good: 1 / 52, gain: 0.9, tries: 2, wait: 6, maxWait: 90 };
+const PAUSED_FRAME = 0.1;
+const TITLE_BOO = 0.34;
+const TITLE_SINK = 0.1;
+const CONTEXT_PATIENCE_MS = 5000;
 const GOLD_PRESENT = 4; // the yellow one with the red ribbon
 
 const FinalShader = {
@@ -176,6 +183,7 @@ class Game {
     this.presents = new Presents(scene, W, this);
     this.audio = new AudioEngine();
     this.ui = new UI();
+    this.screens = new Screens();
     this.input = new Input(this.canvas, { stick: document.getElementById('stick') });
     this.minimap = new Minimap(document.getElementById('globe'));
     // a click or tap on the globe makes it bigger instead of going BOO
@@ -195,6 +203,10 @@ class Game {
     this.booCool = 0;
     this.hitStop = 0;
     this.timers = [];
+    this.lighting = 0;
+    this.retired = null;
+    this.dirty = true;
+    this.idle = 0;
     this.seen = {};
     this.stats = { loops: 0, biggest: 0, wrapped: 0, presents: 0, hats: 0, live: 0, bestMul: 1 };
     this.shockT = 1;
@@ -247,18 +259,22 @@ class Game {
     this.markPool = Array.from({ length: MARKER_SLOTS }, () => ({ pos: new THREE.Vector3(), kind: '', pin: false, edge: true, p: 0, n: 0 }));
     this.autopilot = q.has('autopilot');
     this.apTarget = null;
-    this.calmMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.calmMotion = !!(calm && calm.matches);
+    if (calm && calm.addEventListener) calm.addEventListener('change', (e) => { this.calmMotion = e.matches; });
     this.touch = !!(window.matchMedia && window.matchMedia('(hover: none)').matches); // hints say "tap", not "Space"
-    this.perf = { acc: 0, n: 0 };
+    this.perf = { acc: 0, n: 0, skip: 2.5, base: 0, from: 1, tries: 0, cap: 0, calm: 0, wait: QUALITY.wait, climbing: false };
     try { this.best = parseInt(localStorage.getItem('boomas.best'), 10) || 0; } catch (_) { this.best = 0; }
 
     this.cam = {
       mode: 'title', blend: 1, dur: 1,
-      pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), fov: 38,
-      from: { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 38 },
-      want: { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 38 },
+      pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), fov: 38, lift: 0,
+      from: { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 38, lift: 0 },
+      want: { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 38, lift: 0 },
       orbit: 0,
     };
+    this.titleView = { lift: 0, far: 1, stale: true };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { this.titleView.stale = true; });
 
     this.ui.bind({
       start: () => this.start(),
@@ -312,12 +328,14 @@ class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'play' && !this.paused) this.togglePause(true);
     });
+    this._watchContext();
 
     // first frame, then lift the curtain
     this._desired(this.cam.want);
     this.cam.pos.copy(this.cam.want.pos);
     this.cam.target.copy(this.cam.want.target);
     this.cam.up.copy(this.cam.want.up);
+    this.cam.lift = this.cam.want.lift;
     this.last = performance.now();
     this.manual = q.has('manual'); // tests drive frames themselves
     if (!this.manual) renderer.setAnimationLoop((now) => this.tick(now));
@@ -336,10 +354,26 @@ class Game {
     };
   }
 
+  _watchContext() {
+    let timer = 0;
+    this.canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      if (this.state === 'play' && !this.paused) this.togglePause(true);
+      this.ui.notice(t('gpu.lost'));
+      clearTimeout(timer);
+      timer = setTimeout(() => this.ui.notice(t('gpu.lost'), t('gpu.reload')), CONTEXT_PATIENCE_MS);
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      clearTimeout(timer);
+      this.dirty = true;
+      this.ui.notice('');
+    });
+  }
+
   // ============================================================ sizing
 
   resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = view.w, h = view.h;
     const budget = 3.3e6; // cap the pixel count: bloom + MSAA at 4K is not a kindness
     const pr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(budget / (w * h))) * this.quality;
     this.renderer.setPixelRatio(pr);
@@ -347,6 +381,70 @@ class Game {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.final.uniforms.uAspect.value = w / h;
+    this.dirty = true;
+    this.titleView.stale = true;
+  }
+
+  _frameTitle() {
+    const T = this.titleView, free = this.ui.titleGap();
+    T.stale = false;
+    if (!free) return;
+    const room = (free.bottom - free.top) / view.h, tall = clamp((1.3 - view.w / view.h) / 0.8);
+    T.far = clamp(TITLE_BOO / Math.max(0.05, room), 1, 1.5);
+    T.lift = 0.5 - (free.top + free.bottom) / 2 / view.h - tall * TITLE_SINK / T.far;
+  }
+
+  _setQuality(q) {
+    this.quality = clamp(Math.round(q * 100) / 100, QUALITY.min, 1);
+    this.perf.skip = 0.5;
+    this.resize();
+  }
+
+  _tuneQuality(dt) {
+    const p = this.perf, Q = QUALITY;
+    if (this.paused || document.hidden || this.state === 'results' || dt > 0.5) { p.acc = 0; p.n = 0; return; }
+    if (p.skip > 0) { p.skip -= dt; return; }
+    p.acc += dt;
+    p.n++;
+    if (p.acc < Q.window || p.n < 12) return;
+    const avg = p.acc / p.n, span = p.acc;
+    p.acc = 0;
+    p.n = 0;
+    if (p.climbing) {
+      p.climbing = false;
+      if (avg > Q.slow) {
+        p.wait = Math.min(Q.maxWait, p.wait * 2);
+        this._setQuality(this.quality - Q.step);
+        return;
+      }
+    }
+    if (p.base) {
+      if (avg < p.base * Q.gain) p.base = 0;
+      else if (p.tries < Q.tries && this.quality > Q.min) {
+        p.tries++;
+        this._setQuality(this.quality - Q.step);
+        return;
+      } else {
+        p.cap = p.base;
+        p.base = 0;
+        this._setQuality(p.from);
+        return;
+      }
+    }
+    if (avg > Q.slow) {
+      p.calm = 0;
+      if (this.quality <= Q.min || (p.cap && avg < p.cap * 1.25)) return;
+      p.base = avg;
+      p.from = this.quality;
+      p.tries = 1;
+      this._setQuality(this.quality - Q.step);
+    } else if (this.quality < 1 && avg < Q.good) {
+      p.calm += span;
+      if (p.calm < p.wait) return;
+      p.calm = 0;
+      p.climbing = true;
+      this._setQuality(this.quality + Q.step);
+    } else p.calm = 0;
   }
 
   // ============================================================ tonight's biome & weather
@@ -484,8 +582,10 @@ class Game {
       this.prog = { ...this.progAtStart };
     }
     this.timers.length = 0;
+    this.lighting = 0;
     this.paused = false;
     this.state = 'title';
+    document.body.classList.remove('photo');
     this.shareInfo = null;
     this.sharePanel.close();
     this.input.enabled = true;
@@ -528,6 +628,7 @@ class Game {
       : this.night > 1 ? t('title.continue', { n: this.night }) : t('title.start');
     const note = ch && ch.vs ? t('mode.beat', { score: num(ch.vs) }) : this.lockedKey ? t('mode.locked', { date: dateLabel(this.lockedKey) }) : '';
     this.ui.setStartLabel(label, note);
+    this.titleView.stale = true;
   }
 
   planetName() {
@@ -535,16 +636,27 @@ class Game {
     return r.pick(NAME_A) + r.pick(NAME_B);
   }
 
+  _retire(world) {
+    if (this.retired) this.retired.dispose();
+    world.group.removeFromParent();
+    this.retired = world;
+  }
+
   startNight(n) {
     this.sharePanel.close();
     this.timers.length = 0;
+    this.lighting = 0;
+    document.body.classList.remove('photo');
+    resetZoom();
     this.ui.showResults(null);
     this.ui.clearBanner();
+    this.ui.hint(null);
     if (!this.worldFresh || n !== this.world.night) {
-      this.world.dispose();
+      this._retire(this.world);
       this.world = new World(this.scene, this.seed, n);
       this._wireWorld();
     }
+    Object.assign(this.perf, { acc: 0, n: 0, skip: 2, base: 0, calm: 0, climbing: false });
     this.worldFresh = false;
     const W = this.world, g = this.ghost;
     this.night = n;
@@ -623,6 +735,8 @@ class Game {
     this.paused = force === undefined ? !this.paused : force;
     this.ui.showPause(this.paused);
     this.last = performance.now();
+    this.dirty = true;
+    if (!this.paused) resetZoom();
     this.online?.changed();
   }
 
@@ -751,6 +865,7 @@ class Game {
     if (!live) { shown('closed'); return; }
     if (!this.online.joined) shown('not_joined');
     else if (!this.online.ranked) shown('unranked');
+    else this.ui.setOnlineNote(t('online.sending'), false);
     this.online
       .submit({ score: Math.max(0, Math.round(this.score)), night: this.night, stars, spirit: Math.round(spirit * 100), wrapped: this.stats.wrapped, loops: this.stats.loops, seed: this.seed }, ch ? 'challenge' : 'score')
       .then(({ status, rank, players }) => {
@@ -967,7 +1082,9 @@ class Game {
     targets.sort((a, b) => b.n.dot(origin) - a.n.dot(origin));
     targets.forEach((t, i) => {
       const isLive = !!t.b && live.includes(t.b);
+      this.lighting++;
       this.after(0.07 + i * 0.075, () => {
+        this.lighting--;
         if (t.o) this._lightUp(t.o, i, count, mul);
         else this._wrapBug(t.b, i, count, mul, false, isLive);
       });
@@ -1479,7 +1596,7 @@ class Game {
 
   setCam(mode, dur) {
     const c = this.cam;
-    c.from.pos.copy(c.pos); c.from.target.copy(c.target); c.from.up.copy(c.up); c.from.fov = c.fov;
+    c.from.pos.copy(c.pos); c.from.target.copy(c.target); c.from.up.copy(c.up); c.from.fov = c.fov; c.from.lift = c.lift;
     c.mode = mode;
     c.blend = dur > 0 ? 0 : 1;
     c.dur = Math.max(0.001, dur);
@@ -1490,8 +1607,11 @@ class Game {
     const aspect = this.camera.aspect;
     const tall = clamp((1.3 - aspect) / 0.8); // 0 = landscape, 1 = very tall portrait
     const base = _v.copy(g.p).multiplyScalar(CFG.R + W.heightAt(g.p) + CFG.ghost.hover);
+    out.lift = 0;
     if (c.mode === 'title') {
-      const k = 1 + tall * 0.32;
+      if (this.titleView.stale) this._frameTitle();
+      const k = (1 + tall * 0.32) * this.titleView.far;
+      out.lift = this.titleView.lift;
       out.pos.copy(base).addScaledVector(g.u, -8.0 * k).addScaledVector(g.right, 5.0 * k + Math.sin(this.time * 0.27) * 0.3).addScaledVector(g.p, 1.9 + tall * 1.3 + Math.sin(this.time * 0.4) * 0.15);
       out.target.copy(base).addScaledVector(g.p, 0.3 - tall * 1.05);
       out.up.copy(g.p);
@@ -1531,6 +1651,7 @@ class Game {
       c.target.lerpVectors(c.from.target, want.target, k);
       c.up.lerpVectors(c.from.up, want.up, k).normalize();
       c.fov = lerp(c.from.fov, want.fov, k);
+      c.lift = lerp(c.from.lift, want.lift, k);
     } else {
       const kp = 1 - Math.exp(-(c.mode === 'play' ? 5.5 : 3) * dt);
       const kt = 1 - Math.exp(-(c.mode === 'play' ? 8 : 3) * dt);
@@ -1538,10 +1659,13 @@ class Game {
       c.target.lerp(want.target, kt);
       c.up.lerp(want.up, kp).normalize();
       c.fov = lerp(c.fov, want.fov, kp);
+      c.lift = lerp(c.lift, want.lift, kp);
     }
     cam.position.copy(c.pos);
     cam.up.copy(c.up);
     if (Math.abs(cam.fov - c.fov) > 0.01) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
+    if (Math.abs(c.lift) > 0.001) cam.setViewOffset(view.w, view.h, 0, c.lift * view.h, view.w, view.h);
+    else if (cam.view && cam.view.enabled) cam.clearViewOffset();
     cam.lookAt(c.target);
     // shake
     const s = this.fx.shake * this.fx.shake * (this.calmMotion ? 0.15 : 1);
@@ -1584,25 +1708,38 @@ class Game {
   // ============================================================ frame
 
   tick(now) {
-    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    const raw = Math.max(0, (now - this.last) / 1000);
     this.last = now;
-    this.frame(dt);
-    // adaptive quality: if we're well under 45fps for a while, render fewer pixels
-    if (!this.paused && !document.hidden) {
-      this.perf.acc += dt; this.perf.n++;
-      if (this.perf.n >= 100) {
-        const avg = this.perf.acc / this.perf.n;
-        this.perf.acc = 0; this.perf.n = 0;
-        if (avg > 1 / 43 && this.quality > 0.55) { this.quality = Math.max(0.55, this.quality - 0.15); this.resize(); }
-      }
-    }
+    this._tuneQuality(raw);
+    this.frame(Math.min(0.05, raw));
+  }
+
+  _menus() {
+    const inp = this.input, S = this.screens, top = S.top;
+    const nav = inp.takeNav(), ok = inp.take('ok'), back = inp.take('back');
+    document.body.classList.toggle('pad', inp.padActive);
+    if (!top) return;
+    if (nav && S.move(nav.x, nav.y)) this.audio.ui('hover');
+    if (!ok && !back) return;
+    inp.take('boo');
+    if (S.age < (top === this.ui.results ? 700 : 250)) return;
+    if (back && S.back()) return;
+    if ((ok && S.press()) || top !== this.ui.title) return;
+    this.start();
   }
 
   frame(dt) {
     const inp = this.input;
+    inp.poll();
     if (inp.take('any')) this.audio.start();
     if (inp.take('mute')) this.toggleMute();
-    if (inp.take('photo')) document.body.classList.toggle('photo');
+    if (inp.take('photo') && this.state === 'play' && !this.paused) document.body.classList.toggle('photo');
+    this._menus();
+    if (inp.take('start')) {
+      if (this.players.isOpen || this.challenges.isOpen || this.sharePanel.isOpen) this.screens.back();
+      else if (this.state === 'title') this.start();
+      else this.togglePause();
+    }
     if (inp.take('pause')) {
       if (this.players.isOpen) this.players.close();
       else this.togglePause();
@@ -1618,6 +1755,9 @@ class Game {
       inp.take('boo');
       inp.take('wreath');
       U.uTime.value += dt * 0.2;
+      this.idle += dt;
+      if (this.idle < PAUSED_FRAME && !this.dirty) return;
+      this.idle = 0;
       this.render();
       return;
     }
@@ -1636,7 +1776,7 @@ class Game {
     // Pointer steering is measured from the middle of the screen, which is exactly where the play
     // camera holds Boo, so there is the same amount of room to steer in every direction (and camera
     // shake or lag can't feed back into the controls).
-    let move = inp.update(window.innerWidth / 2, window.innerHeight / 2);
+    let move = inp.update(view.w / 2, view.h / 2);
     if (!playing) move = ZERO2;
     else if (this.autopilot) move = this._autopilot();
     else move = this.wreath.assist(move, g, dt); // the wreath holds Boo to its ring
@@ -1668,7 +1808,7 @@ class Game {
     }
 
     if (playing) {
-      this.elapsed += dt;
+      this.elapsed = Math.min(this.duration, this.elapsed + dt);
       this.booCool = Math.max(0, this.booCool - dt);
       this.streakT = Math.max(0, this.streakT - dt);
       if (this.streakT <= 0) this.streak = 0;
@@ -1683,9 +1823,15 @@ class Game {
         const s = Math.ceil(left);
         if (s !== this.lastTick) { this.lastTick = s; this.audio.tick(); }
       }
-      if (left <= 0) this.finish(false);
+      if (left <= 0) {
+        if (this.garland.enabled) {
+          this.garland.clear(true);
+          this.garland.enabled = false;
+        }
+        if (this.lighting <= 0) this.finish(false);
+      }
     } else if (this.state === 'title') {
-      if (inp.take('boo')) this.start();
+      if (inp.take('boo') && (!inp.booAt || this._onBoo(inp.booAt))) this.start();
       inp.take('wreath');
     } else { inp.take('boo'); inp.take('wreath'); }
 
@@ -1742,8 +1888,18 @@ class Game {
     this.audio.update(W.spirit, clamp(g.speed / CFG.ghost.speed), playing && left <= 30 ? 1 : 0);
   }
 
+  _onBoo(p) {
+    _v.copy(this.ghost.pos).project(this.camera);
+    const x = (_v.x * 0.5 + 0.5) * view.w, y = (0.5 - _v.y * 0.5) * view.h;
+    return Math.hypot(p.x - x, p.y - y) < Math.max(90, Math.min(view.w, view.h) * 0.24);
+  }
+
   render() {
     this.renderer.render(this.scene, this.camera);
+    this.dirty = false;
+    if (!this.retired) return;
+    this.retired.dispose();
+    this.retired = null;
   }
 }
 
