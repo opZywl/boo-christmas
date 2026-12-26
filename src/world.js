@@ -742,19 +742,26 @@ export class World {
       // a beam of light from the star, switched on when the planet is fully lit
       this.beamMat = new THREE.ShaderMaterial({
         uniforms: { uTime: U.uTime, uGain: { value: 0 } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        vertexShader: /* glsl */ `
+          varying vec2 vUv; varying float vFace;
+          void main(){
+            vUv = uv;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vFace = abs(dot(normalize(normalMatrix * normal), normalize(mv.xyz)));
+            gl_Position = projectionMatrix * mv;
+          }`,
         fragmentShader: /* glsl */ `
-          uniform float uTime; uniform float uGain; varying vec2 vUv;
+          uniform float uTime; uniform float uGain; varying vec2 vUv; varying float vFace;
           void main(){
             // clamp: interpolated vUv.y can land a hair above 1.0 at the beam's tip, and pow() of a
             // negative base is NaN, which bloom then smears into a black block across the frame
             float fade = pow(max(0.0, 1.0 - vUv.y), 1.6);
             float shimmer = 0.75 + 0.25 * sin(vUv.y * 40.0 - uTime * 9.0 + sin(vUv.x * 12.566) * 2.0);
-            gl_FragColor = vec4(vec3(1.0, 0.82, 0.45) * fade * shimmer * uGain, 1.0);
+            gl_FragColor = vec4(vec3(1.7, 1.12, 0.42) * fade * shimmer * smoothstep(0.05, 1.0, vFace) * uGain, 1.0);
           }`,
         blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
       });
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 0.45, 70, 20, 1, true).translate(0, 35, 0), this.beamMat);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 0.55, 70, 32, 1, true).translate(0, 35, 0), this.beamMat);
       beam.position.copy(star.position);
       beam.quaternion.copy(mesh.quaternion);
       beam.visible = false;

@@ -254,14 +254,15 @@ export function drawCard(scene, info) {
   const ctx = canvas.getContext('2d');
   backdrop(ctx, scene);
   const top = ctx.createLinearGradient(0, 0, 0, 720);
-  top.addColorStop(0, 'rgba(6, 9, 34, 0.85)');
-  top.addColorStop(0.6, 'rgba(6, 9, 34, 0.55)');
+  top.addColorStop(0, 'rgba(6, 9, 34, 0.7)');
+  top.addColorStop(0.6, 'rgba(6, 9, 34, 0.32)');
   top.addColorStop(1, 'rgba(6, 9, 34, 0)');
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, W, 720);
   const bottom = ctx.createLinearGradient(0, 900, 0, H);
   bottom.addColorStop(0, 'rgba(6, 9, 34, 0)');
-  bottom.addColorStop(0.28, 'rgba(6, 9, 34, 0.78)');
+  bottom.addColorStop(0.24, 'rgba(6, 9, 34, 0.5)');
+  bottom.addColorStop(0.52, 'rgba(6, 9, 34, 0.86)');
   bottom.addColorStop(1, 'rgba(6, 9, 34, 0.96)');
   ctx.fillStyle = bottom;
   ctx.fillRect(0, 900, W, H - 900);
