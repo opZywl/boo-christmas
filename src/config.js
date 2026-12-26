@@ -21,6 +21,8 @@ export const CFG = {
     scale: 1.0,
   },
 
+  hat: { reach: 1.9, most: 4.5, wait: 2, grow: 0.7 },
+
   garland: {
     spacing: 0.7, // distance between recorded trail points
     startLen: 56, // metres of fairy lights you begin night one with

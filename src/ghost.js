@@ -424,6 +424,12 @@ export class Ghost {
   }
 
   /** Put the hat straight back on (new night, restart). */
+  _hatReach() {
+    const H = CFG.hat;
+    if (this.world.params.classic) return H.reach;
+    return Math.min(H.most, H.reach + Math.max(0, this.hatT - H.wait) * H.grow);
+  }
+
   resetHat() {
     if (this.hatState !== 'on') {
       this.vis.attach(this.hat);
@@ -613,7 +619,7 @@ export class Ghost {
       const hop = Math.abs(Math.sin(this.hatT * 3.2)) * 0.5;
       this.hat.position.copy(this.hatTo).addScaledVector(this.hatN, hop);
       const d = Math.acos(clamp(this.p.dot(this.hatN), -1, 1)) * CFG.R;
-      if (d < 1.9 && this.hatT > 0.25) {
+      if (d < this._hatReach() && this.hatT > 0.25) {
         this.hatState = 'returning';
         this.hatT = 0;
         this.hatFrom.copy(this.hat.position);
