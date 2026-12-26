@@ -51,7 +51,7 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 | **Tocas** | Os Humbugs saem de tocas na neve, os anéis roxos no globo. Dê um laço numa toca para tampá-la com um presente: saem menos Humbugs pelo resto da noite, e o seu fio cresce 3 m. |
 | **Cascas-duras** | A partir da noite 4, alguns Humbugs têm uma casca dourada. O BOO só empurra, e eles apagam duas coisas de cada vez. Laceie um deles de pé para ganhar um presente dourado, ou deixe um boneco de neve deixá-lo tonto. |
 | **Saltadores** | A partir da noite 6, os verdes de pernas compridas pulam para fora do seu laço, uma vez. Dê um BOO antes, ou laceie de novo. |
-| **Rei Humbug** | A cada três noites, o Rei acorda no meio da noite. O BOO deixa ele tonto: cada laço enquanto ele está tonto tira um dos três corações, e um laço com ele de pé tira dois. A cada golpe ele fica mais rápido e chama mais Humbugs, e ele reabre tocas que você tampou. Embrulhe o Rei e ele devolve todas as luzes que comeu, fecha todas as tocas e deixa um presente que vale 12 m de fio. Enquanto ele está acordado, a Grande Árvore pede 95%. |
+| **Rei Humbug** | A cada três noites, o Rei acorda no meio da noite. O BOO deixa ele tonto: cada laço enquanto ele está tonto tira um dos três corações, e um laço com ele de pé tira dois. A cada golpe ele fica mais rápido e chama mais Humbugs, e ele reabre tocas que você tampou. Ele só come com pelo menos 45% do planeta aceso. Embrulhe o Rei e ele devolve todas as luzes que comeu, fecha todas as tocas e deixa um presente que vale 12 m de fio. Enquanto ele está acordado, a Grande Árvore pede 95%. |
 | **Pedidos** | A partir da noite 2, cada noite tem três pedidos, listados embaixo do globo (no celular, no menu de pausa): um fácil, um mais difícil e um ousado. Cada um vale 4.000 pontos. Atenda os três e a próxima noite começa com uma guirlanda na mão. |
 | **Noite após noite** | Cada estrela conquistada continua valendo: você mantém parte do fio que ganhou e voa um pouco mais rápido na noite seguinte. O planeta cresce a cada noite (nas seis primeiras) e é sempre um lugar novo. A sua jornada fica salva no navegador depois de cada noite: pode fechar a página e continuar amanhã. Se você repetir uma noite, vale a melhor tentativa. **Nova jornada**, na tela inicial, recomeça da noite 1. O link do planeta de um amigo guarda uma jornada à parte, e **Voltar à minha jornada** leva de volta à sua. |
 | **Biomas** | Depois do Vale dos Pinheiros vêm os Lagos Congelados, os Picos de Gelo, os Campos de Confeito e a Longa Escuridão, numa ordem que depende da semente do planeta. Cada um é montado com peças próprias: barcos e pinguins no gelo, chalés e cristais, pirulitos e casas de gengibre, cogumelos gigantes e abóboras iluminadas. |
@@ -78,8 +78,8 @@ pontos e com o mesmo fio de luzinhas, não importa o que já ganhou no jogo norm
 power-ups, e pode tentar quantas vezes quiser: vale a melhor pontuação. Ele tem um ranking só dele, na aba **Hoje** do
 painel de jogadores, e o jogo normal continua de onde você parou.
 
-As portas até o Natal de 2026 mantêm as regras com que os rankings delas foram feitos: sem marcos, tocas, Rei nem
-pedidos.
+As portas até o Natal de 2026 mantêm as regras com que os rankings delas foram feitos: sem marcos, tocas, Cascas-duras,
+Saltadores, Rei nem pedidos, e o laço na Grande Árvore não acende o planeta.
 
 ## Jogando online
 

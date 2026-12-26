@@ -413,6 +413,7 @@ export class Humbugs {
   }
 
   _pickTarget(b) {
+    if (b.kind === 'king' && this.world.spirit < CFG.king.at) return null;
     let best = null, bestScore = -Infinity;
     for (const o of this.world.lightables) {
       if (!o.lit || o.claimed || o.anim < 1) continue;

@@ -51,7 +51,7 @@ remembers the one you pick.
 | **Burrows** | The Humbugs climb out of burrows in the snow, the purple rings on the globe. Loop a burrow to plug it with a present: fewer Humbugs come out for the rest of the night, and your string grows 3 m. |
 | **Hardshells** | From night 4 some Humbugs wear a golden shell. BOO only pushes them, and they put out two things at a time. Loop one on its feet for a golden present, or let a snowman make it dizzy. |
 | **Hoppers** | From night 6 the long-legged green ones jump out of your loop, once. BOO them first, or loop them again. |
-| **King Humbug** | Every third night the King wakes up halfway through. BOO makes him dizzy: each loop while he is dizzy takes one of his three hearts, and a loop while he stands takes two. Every hit makes him faster and calls more Humbugs, and he reopens burrows you plugged. Wrap him up and he gives back every light he ate, shuts every burrow and leaves a present worth 12 m of string. While he is up, the Great Tree asks for 95%. |
+| **King Humbug** | Every third night the King wakes up halfway through. BOO makes him dizzy: each loop while he is dizzy takes one of his three hearts, and a loop while he stands takes two. Every hit makes him faster and calls more Humbugs, and he reopens burrows you plugged. He only eats while at least 45% of the planet is lit. Wrap him up and he gives back every light he ate, shuts every burrow and leaves a present worth 12 m of string. While he is up, the Great Tree asks for 95%. |
 | **Wishes** | From night 2, every night has three wishes, listed under the globe (on a phone, in the pause menu): an easy one, a harder one and a daring one. Each is worth 4,000 points. Grant all three and the next night starts with a wreath in your hands. |
 | **Night after night** | Every star you earn carries over: you keep part of the string you gained, and fly a little faster, on the next night. The planet is bigger each night (for the first six), and it's somewhere new. Your journey is saved in the browser after every night, so you can close the page and carry on tomorrow. Play a night again and your best try counts. **New journey**, on the title screen, starts over from night 1. A link to a friend's planet keeps a journey of its own, and **Back to my journey** returns to yours. |
 | **Biomes** | After Pine Hollow come the Frozen Lakes, Icicle Peaks, Sugarplum Fields and the Long Dark, in an order that depends on the planet's seed. Each is built from its own things: boats and penguins on the ice, chalets and crystals, lollipops and gingerbread houses, giant mushrooms and jack-o'-lanterns. |
@@ -78,7 +78,8 @@ with no points and the same string of lights, whatever they have won in the norm
 and power-ups, and can try as often as they like: the best score counts. It has a ranking of its own, in the **Today** tab of the players panel, and the normal game
 carries on from where you left it.
 
-The doors up to Christmas 2026 keep the rules their rankings were made with: no landmarks, burrows, King or wishes.
+The doors up to Christmas 2026 keep the rules their rankings were made with: no landmarks, burrows, Hardshells, Hoppers,
+King or wishes, and looping the Great Tree doesn't light the planet.
 
 ## Playing online
 
