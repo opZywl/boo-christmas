@@ -77,7 +77,7 @@ export const CFG = {
     win: 30000, winNight: 5000, winMax: 80000, spare: 500, byHand: 20000,
     relight: 0.25, goal: 4000,
   },
-  guide: { hold: 40, last: 100, far: 22, max: 8.2, again: 12 },
+  guide: { hold: 40, last: 100, far: 22, max: 8.2, again: 12, tree: 2 },
 
   shell: { from: 4, chance: 0.25, size: 1.22, speed: 0.75, gnaw: 6 },
   hopper: { from: 6, chance: 0.2, leap: 7 },

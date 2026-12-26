@@ -1285,6 +1285,12 @@ body.photo #hud, body.photo #popups, body.photo #banner { display: none; }
 @media (max-height: 560px) {
   .howto li:nth-child(n + 2) { display: none; }
 }
+@media (max-height: 780px) {
+  .globe.big ~ .goals { display: none; }
+}
+@media (max-width: 480px) and (max-height: 600px) {
+  #results .stats .total { order: -1; }
+}
 @media (min-width: 640px) and (max-height: 860px) {
   .card.wide { width: min(94vw, 660px); }
   .stats { grid-template-columns: 1fr 1fr; }
@@ -1327,6 +1333,8 @@ body.photo #hud, body.photo #popups, body.photo #banner { display: none; }
   .howto p b { font-size: 14px; }
   .btn.big { font-size: 22px; }
   .banner { top: 46%; }
+  .banner.mid { top: 34%; }
+  .banner.mid h3 { font-size: 32px; }
 }
 @media (min-width: 721px) and (max-height: 800px) {
   .btn.big { font-size: clamp(22px, 4.2vh, 34px); }
@@ -1412,6 +1420,10 @@ body.photo #hud, body.photo #popups, body.photo #banner { display: none; }
 /* a phone on its side: very little height, so the bubble goes up beside the clock instead */
 @media (max-height: 560px) and (min-width: 721px) {
   .hint { top: calc(50px + var(--safe-t)); right: calc(50% + 52px); }
+}
+@media (max-height: 560px) {
+  .banner.mid { top: 35%; }
+  .banner.mid h3 { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .logo .ch, .btn.big, .bauble, .globe.resized, .wreath-btn.good, .door.today, .marker u, .hat-arrow svg, .boo-btn.ready, .buff.low, .pill.power,

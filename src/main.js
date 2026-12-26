@@ -322,7 +322,7 @@ class Game {
       lang: (next) => setLang(next),
       fresh: () => this._newJourney(),
       home: () => location.assign(homeUrl()),
-      buzz: () => this.ui.setBuzz(canBuzz, toggleBuzz()),
+      buzz: () => this.ui.setBuzz(canBuzz(), toggleBuzz()),
       menu: () => {
         const calendar = !!this.challenge && season().on && this.state === 'results';
         this.toTitle();
@@ -350,7 +350,7 @@ class Game {
     }
     this.ui.setSeed(this._seedLabel());
     this.ui.setMuted(this.audio.muted);
-    this.ui.setBuzz(canBuzz, buzzOn());
+    this.ui.setBuzz(canBuzz(), buzzOn());
 
     // browsers only let audio begin from inside a real user gesture
     const wake = () => this.audio.start();
@@ -414,6 +414,7 @@ class Game {
     this.guideOn = false;
     this.guideFor = '';
     this.guideT = 0;
+    this.guideTold = 0;
     this.guideEnd = 0;
   }
 
@@ -613,7 +614,7 @@ class Game {
     this.ui.setSeed(this._seedLabel());
     if (this.state !== 'title') this.ui.setPauseInfo(this._pauseInfo());
     this.ui.setGoals(this.goals.list);
-    this.ui.setBuzz(canBuzz, buzzOn());
+    this.ui.setBuzz(canBuzz(), buzzOn());
     this._startLabel();
     this.challenges?.render();
   }
@@ -939,12 +940,12 @@ class Game {
       this.flash = 0.55;
       this.audio.fanfare();
       buzz([60, 60, 60, 60, 200]);
-      this.ui.banner(t('banner.saved'), t(classic || this.crowned ? 'banner.savedSub' : 'banner.byHand', { n: num(R.byHand) }), true);
+      this.ui.banner(t('banner.saved'), t(classic || this.crowned ? 'banner.savedSub' : 'banner.byHand', { n: num(R.byHand) }), 'low');
       this.humbugs.list.slice().forEach((b, i) => this.after(0.4 + i * 0.16, () => this._wrapBug(b, i, 1, 1, true)));
       for (let i = 0; i < 20; i++) this.after(0.7 + i * 0.33 + Math.random() * 0.2, () => this._firework(2.6));
       this.after(1.2, () => this.audio.toll(0, 0.22));
     } else {
-      this.ui.banner(t('banner.midnight'), t('banner.midnightSub', { pct: Math.round(spirit * 100) }), true);
+      this.ui.banner(t('banner.midnight'), t('banner.midnightSub', { pct: Math.round(spirit * 100) }), 'low');
       for (let i = 0; i < 4; i++) this.audio.toll(i * 1.25, 0.3);
       this.audio.sad();
       const n = Math.round(spirit * 8);
@@ -1363,7 +1364,8 @@ class Game {
     this.kingCame = true;
     const b = this.humbugs.summon();
     if (!b) return;
-    this.ui.banner(t('king.wakes'), t('king.wakesSub'));
+    this.ui.hint(null);
+    this.ui.banner(t('king.wakes'), t('king.wakesSub'), 'mid');
     this.audio.toll(0, 0.28);
     this.audio.bah();
     this.fx.addShake(0.8);
@@ -1408,7 +1410,8 @@ class Game {
         this._lightUp(o, i, 1, 1);
       });
     });
-    this.ui.banner(t('king.down'), t('king.downSub'));
+    this.ui.hint(null);
+    this.ui.banner(t('king.down'), t('king.downSub'), 'mid');
     this.audio.starPower();
     buzz([40, 40, 40, 40, 160]);
     this._checkTree();
@@ -1459,12 +1462,19 @@ class Game {
     this.guideOn = ready;
     this.guideFor = ready ? 'tree' : '';
     this.guideT = 0;
-    if (!ready) { this.ui.hint(t('hint.treeLost'), 5); return; }
+    this.guideTold = 0;
+    if (!ready) { this._tellTree('hint.treeLost', 5); return; }
     this._ringAt(W.pole, R.treeRing);
     this.audio.starPower();
     buzz([30, 50, 30]);
     this.fx.ring(W.pole, W, [1.6, 1.2, 0.4], 1, 24, 1.3, 0.16);
-    this.ui.hint(t('hint.treeReady'), 9);
+    this._tellTree('hint.treeReady', 9);
+  }
+
+  _tellTree(key, seconds) {
+    const ready = this.treeReady, wait = this.ui.bannerLeft();
+    const tell = () => { if (this.state === 'play' && !this.ending && this.treeReady === ready) this.ui.hint(t(key), seconds); };
+    if (wait) this.after(wait, tell); else tell();
   }
 
   _crown() {
@@ -1481,7 +1491,7 @@ class Game {
     this.fx.ring(W.pole, W, [1.8, 1.4, 0.5], 1, 60, 2.2, 0.12);
     this.audio.tier(4);
     this.ui.hint(null);
-    this.ui.banner(t('tree.crown'));
+    this.ui.banner(t('tree.crown'), '', 'mid');
     const dark = W.lightables.filter((o) => !o.lit).sort((a, b) => b.n.dot(W.pole) - a.n.dot(W.pole));
     const span = clamp(dark.length * 0.14, 0.6, 2.2);
     dark.forEach((o, i) => {
@@ -2355,7 +2365,9 @@ class Game {
       this.guideT += dt;
       if (this.guideT > CFG.guide.again && !this._hinting()) {
         this.guideT = 0;
-        this.ui.hint(t(this.guideFor === 'tree' ? 'hint.treeReady' : 'hint.loopAgain'), 7);
+        if (this.guideFor !== 'tree') this.ui.hint(t('hint.loopAgain'), 7);
+        else if (this.guideTold < CFG.guide.tree) this.ui.hint(t('hint.treeReady'), 7);
+        this.guideTold++;
       }
     }
     if (W.params.classic || this.ending) return;

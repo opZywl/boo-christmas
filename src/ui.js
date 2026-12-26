@@ -16,6 +16,7 @@ const MAX_EDGE = { dark: 2, bug: 2, gift: 1 };
 const PAD = { bug: 46, star: 46, wreath: 46, cane: 46, group: 38, bulb: 35, gift: 28, hat: 50, king: 46, tree: 50, ring: 42, hole: 30 };
 const APART = 43;
 const SURE_MS = 5000;
+const BANNER_MS = 2500;
 const SURE_WAIT_MS = 600;
 const HAT_APART = 55;
 const _v = new THREE.Vector3();
@@ -33,6 +34,7 @@ export class UI {
     this.garland = $('garland');
     this.popLayer = $('popups');
     this.bannerEl = $('banner');
+    this.bannerEnds = 0;
     this.hintEl = $('hint');
     this.booBtn = $('boo-btn');
     this.wreathBtn = $('wreath-btn');
@@ -338,16 +340,23 @@ export class UI {
     if (seconds > 0) this.hintTimer = setTimeout(() => this.hintEl.classList.remove('on'), seconds * 1000);
   }
 
-  banner(title, sub = '', low = false) {
+  banner(title, sub = '', place = '') {
     const el = this.bannerEl;
     el.innerHTML = `<h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}`;
     el.classList.remove('on');
-    el.classList.toggle('low', low);
+    el.classList.toggle('low', place === 'low');
+    el.classList.toggle('mid', place === 'mid');
     void el.offsetWidth;
     el.classList.add('on');
+    this.bannerEnds = performance.now() + BANNER_MS;
+  }
+
+  bannerLeft() {
+    return Math.max(0, this.bannerEnds - performance.now()) / 1000;
   }
 
   clearBanner() {
+    this.bannerEnds = 0;
     this.bannerEl.classList.remove('on');
     this.bannerEl.textContent = '';
   }
