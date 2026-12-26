@@ -5,7 +5,7 @@
 Play at **[opzywl.github.io/boo-christmas](https://opzywl.github.io/boo-christmas/)**. It runs in any recent browser with
 WebGL 2, on a computer or a phone. There is nothing to install.
 
-![Title screen](assets/title.jpg)
+![Title screen](assets/title.webp)
 
 ## The goal
 
@@ -14,7 +14,7 @@ before midnight, in one of two ways: light every last bulb by hand, or light 85%
 **Great Tree**, which switches on all the rest. You have three minutes on night one, a little longer as the planet
 grows. Then move on to a harder night.
 
-![Playing](assets/play.jpg)
+![Playing](assets/01-loop.webp)
 
 ## Controls
 
@@ -58,14 +58,14 @@ remembers the one you pick.
 | **Landmarks** | Each of those four places has one landmark, marked ✦ at the edge of the screen. Light it and it gives you something, once a night: the **lighthouse** dazzles every Humbug on the planet, the **ice castle** freezes them where they stand, the **giant cake** is a long sugar rush, and the **clock tower** gives you back 15 seconds. |
 | **Weather** | A **blizzard**'s gusts push you about. **Clear skies** drop power-ups more often. In **heavy snow** the Humbugs wade slowly. In **freezing fog** you can't see far, so trust the globe. |
 
-![Four of the biomes](assets/biomes.jpg)
+![The five biomes, each beside its landmark](assets/worlds.webp)
 
 ## The Advent calendar and the daily challenge
 
 Every day has one planet, the same for everybody. From December 1 to 24 that planet is also a door of the **Advent
 calendar**, on the title screen:
 
-![The Advent calendar](assets/advent.jpg)
+![The Advent calendar](assets/advent.webp)
 
 - **One door a day.** Door 11 opens on December 11, by your own clock. The ones you missed stay open, so you can always
   catch up.
@@ -101,7 +101,7 @@ players. If the online service is down, the game plays exactly the same, offline
 phone's own share menu, so it goes straight to WhatsApp, Instagram or anywhere else; on a computer a panel lets you save
 it, copy it or copy the text. A challenge is shared with a link to the same planet and the score to beat.
 
-<p align="center"><img src="assets/share.jpg" alt="The picture the game makes to share" width="270"></p>
+<p align="center"><img src="assets/share.webp" alt="The picture the game makes to share" width="270"></p>
 
 Every planet comes from a seed, and you can add flags to the address yourself:
 
@@ -115,4 +115,4 @@ Every planet comes from a seed, and you can add flags to the address yourself:
 | `?autopilot` | Boo plays by himself (badly), handy for watching things happen |
 | `?manual` | don't start the frame loop; drive it from the console, see [WORKSPACE.md](WORKSPACE.md#the-console-api) |
 
-![Christmas is saved](assets/finale.jpg)
+![Christmas is saved](assets/05-tree.webp)

@@ -32,7 +32,8 @@ A key that ends up in the code or in the git history is also in scope.
 
 ## What happens to your data
 
-- **Playing:** your best score, your stars, the language and the sound stay in your browser, in `localStorage`. The page
+- **Playing:** your journey, your best score, your stars, the language, the sound and the vibration stay in your browser,
+  in `localStorage`. The page
   asks the ranking who is online, to show the number on the title screen, and sends nothing about you or your night.
 - **Playing online, only if you join:** the game sends your nickname, your GitHub user if you typed one, the language, the
   night and the score, every 15 seconds while the tab is visible. Other players see your nickname, your GitHub, your

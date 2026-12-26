@@ -5,7 +5,7 @@
 Jogue em **[opzywl.github.io/boo-christmas](https://opzywl.github.io/boo-christmas/)**. Roda em qualquer navegador
 recente com WebGL 2, no computador ou no celular. Não tem nada para instalar.
 
-![Tela inicial](../assets/title-pt-BR.jpg)
+![Tela inicial](../assets/title-pt-BR.webp)
 
 ## O objetivo
 
@@ -14,7 +14,7 @@ Salve o Natal antes disso, de um destes dois jeitos: acenda cada luz com as pró
 um laço em volta da **Grande Árvore**, que acende todo o resto. São três minutos na primeira noite, um pouco mais
 conforme o planeta cresce. Depois, siga para uma noite mais difícil.
 
-![Jogando](../assets/play-pt-BR.jpg)
+![Jogando](../assets/01-loop-pt-BR.webp)
 
 O jogo fala português e inglês. Na primeira visita ele segue o idioma do navegador; depois lembra o que você escolher
 nos botões **EN / PT** da tela inicial ou do menu de pausa.
@@ -58,14 +58,14 @@ nos botões **EN / PT** da tela inicial ou do menu de pausa.
 | **Marcos** | Cada um desses quatro lugares tem um marco, indicado por ✦ na borda da tela. Acenda e ele dá um presente, uma vez por noite: o **farol** deixa tontos todos os Humbugs do planeta, o **castelo de gelo** congela todos onde estiverem, o **bolo gigante** é uma onda de açúcar bem longa e a **torre do relógio** devolve 15 segundos. |
 | **Clima** | As rajadas da **nevasca** te empurram. O **céu limpo** solta power-ups com mais frequência. Na **neve forte** os Humbugs andam devagar. Na **névoa congelante** não dá para ver longe, então confie no globo. |
 
-![Quatro dos biomas](../assets/biomes-pt-BR.jpg)
+![Os cinco biomas, cada um ao lado do seu marco](../assets/worlds.webp)
 
 ## O calendário do Advento e o desafio do dia
 
 Cada dia tem um planeta, o mesmo para todo mundo. De 1 a 24 de dezembro esse planeta também é uma porta do **calendário
 do Advento**, na tela inicial:
 
-![O calendário do Advento](../assets/advent-pt-BR.jpg)
+![O calendário do Advento](../assets/advent-pt-BR.webp)
 
 - **Uma porta por dia.** A porta 11 abre em 11 de dezembro, pelo seu relógio. As que você perdeu continuam abertas, então
   dá para recuperar.
@@ -104,7 +104,7 @@ abre o menu de compartilhar do próprio aparelho, então vai direto para o Whats
 computador aparece um painel para baixar, copiar a imagem ou copiar o texto. Um desafio vai com um link para o mesmo
 planeta e a pontuação a superar.
 
-<p align="center"><img src="../assets/share-pt-BR.jpg" alt="A imagem que o jogo monta para compartilhar" width="270"></p>
+<p align="center"><img src="../assets/share-pt-BR.webp" alt="A imagem que o jogo monta para compartilhar" width="270"></p>
 
 Todo planeta nasce de uma semente, e você também pode colocar parâmetros no endereço:
 
@@ -118,4 +118,4 @@ Todo planeta nasce de uma semente, e você também pode colocar parâmetros no e
 | `?autopilot` | o Boo joga sozinho (mal), bom para ver as coisas acontecendo |
 | `?manual` | não inicia o loop de quadros; o jogo é conduzido pelo console, veja o [WORKSPACE.md](WORKSPACE.md#a-api-do-console) |
 
-![O Natal está salvo](../assets/finale-pt-BR.jpg)
+![O Natal está salvo](../assets/05-tree-pt-BR.webp)

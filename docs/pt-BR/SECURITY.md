@@ -33,7 +33,8 @@ Uma chave que apareça no código ou no histórico do git também entra.
 
 ## O que acontece com os seus dados
 
-- **Jogando:** o seu recorde, as suas estrelas, o idioma e o som ficam no seu navegador, no `localStorage`. A página
+- **Jogando:** a sua jornada, o seu recorde, as suas estrelas, o idioma, o som e a vibração ficam no seu navegador, no
+  `localStorage`. A página
   pergunta ao ranking quem está online, para mostrar o número na tela inicial, e não manda nada sobre você nem sobre a sua
   noite.
 - **Jogando online, só se você entrar:** o jogo manda o seu apelido, o seu GitHub, se você digitou um, o idioma, a noite e
