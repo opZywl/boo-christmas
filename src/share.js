@@ -278,13 +278,13 @@ export function drawCard(scene, info) {
   for (let i = 0; i < 3; i++) star(ctx, W / 2 + (i - 1) * 166, i === 1 ? 1156 : 1172, i === 1 ? size * 1.16 : size, i < info.stars);
 
   const big = fit(ctx, info.score, 700, 190, W - 220);
-  outlined(ctx, info.score, W / 2, 1402, SNOW, big * 0.13);
+  outlined(ctx, info.score, W / 2, 1390, SNOW, big * 0.13);
   ctx.font = font(600, 44);
   ctx.fillStyle = GOLD;
-  ctx.fillText(info.pts, W / 2, 1456);
+  ctx.fillText(info.pts, W / 2, 1464);
   ctx.fillStyle = 'rgba(219, 230, 255, 0.95)';
   fit(ctx, info.stats, 500, 34, W - 120);
-  ctx.fillText(info.stats, W / 2, 1502);
+  ctx.fillText(info.stats, W / 2, 1508);
 
   chip(ctx, info.cta, 1522, 66, 36);
   ctx.fillStyle = SNOW;
