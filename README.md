@@ -166,7 +166,7 @@ docs/            guides and images, in English and Portuguese
 - **"Couldn't start (it needs WebGL 2)":** update the browser and turn on hardware acceleration in its settings.
 - **It is slow:** close other tabs with video or 3D. The game lowers its resolution by itself, but it can't lower what other tabs use.
 - **There is no sound:** browsers only let sound start after a click or a key. Then check the speaker button, or press `M`.
-- **My journey disappeared:** it lives in this browser. Private windows and clearing the site's data erase it, and it doesn't follow you to another device.
+- **My journey disappeared:** if you opened a friend's link, **Back to my journey** on the title screen returns to yours. The journey lives in this browser: private windows and clearing the site's data erase it, and it doesn't follow you to another device.
 - **My score isn't in the ranking:** choose a nickname first, in **online**. Nights opened with `?night`, `?autopilot` or the console are practice and don't count.
 
 ## Contributing

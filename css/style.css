@@ -326,7 +326,7 @@ a.btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 .title-note:empty { display: none; }
 .note-link { padding: 4px 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .note-link:hover { color: #fff; }
-.title-note .note-link { margin-bottom: 8px; padding: 7px 15px 8px; border-radius: 999px; background: rgba(11, 16, 48, .72); color: #fff; font-size: clamp(13px, 1.2vw, 15px); line-height: 1; text-decoration: none; }
+.title-note .note-link { margin: 0 4px 8px; padding: 7px 15px 8px; border-radius: 999px; background: rgba(11, 16, 48, .72); color: #fff; font-size: clamp(13px, 1.2vw, 15px); line-height: 1; text-decoration: none; }
 .title-note .note-link:hover { background: var(--ink); color: var(--gold); }
 .note-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .mode-tag { margin: 0 0 2px; font-size: clamp(14px, 1.5vw, 17px); font-weight: 700; color: var(--gold); }

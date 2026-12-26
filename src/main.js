@@ -24,7 +24,7 @@ import { dayKey, fromUrl, linkTo, saveRecord, season } from './modes.js';
 import { canShareNatively, makeCard, nativeShare, SharePanel } from './share.js';
 import { Goals } from './goals.js';
 import { buzz, buzzOn, canBuzz, toggleBuzz } from './haptics.js';
-import { clearRun, loadRun, loadSeen, saveRun, saveSeen } from './journey.js';
+import { bestOf, loadRun, loadSeen, loadVisit, saveRun, saveSeen } from './journey.js';
 import { Online } from './online.js';
 import { Players } from './players.js';
 import { Screens } from './screens.js';
@@ -114,13 +114,31 @@ function randomSeed() {
   return SEED_WORDS[(Math.random() * SEED_WORDS.length) | 0] + '-' + (10 + ((Math.random() * 90) | 0));
 }
 
+function homeUrl() {
+  const lang = new URLSearchParams(location.search).get('lang');
+  return location.pathname + (lang ? `?lang=${encodeURIComponent(lang)}` : '');
+}
+
+function tidyAddress() {
+  try {
+    history.replaceState(null, '', homeUrl());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 class Game {
   constructor() {
     const q = new URLSearchParams(location.search);
     const asked = (q.get('seed') || '').slice(0, 40);
-    const run = ['night', 'manual', 'autopilot'].some((key) => q.has(key)) ? null : loadRun();
-    const saved = run && (!asked || asked === run.seed) ? run : null;
-    this.keeps = !q.has('night') && !q.has('manual') && !q.has('autopilot') && (!run || !!saved);
+    const trial = ['night', 'manual', 'autopilot'].some((key) => q.has(key));
+    const own = trial ? null : loadRun();
+    const visiting = !!own && !!asked && asked !== own.seed;
+    const saved = visiting ? loadVisit(asked) : own;
+    this.keeps = trial ? '' : visiting ? 'visit' : 'run';
+    this.known = saved ? saved.sum : 0;
+    this.ahead = null;
     this.seed = saved ? saved.seed : asked || randomSeed();
     this.night = saved ? saved.night : Math.max(1, parseInt(q.get('night'), 10) || 1);
     this.challenge = null;
@@ -293,7 +311,7 @@ class Game {
       resume: () => this.togglePause(false),
       restart: () => { this.togglePause(false); this.score = this.scoreAtStart; this.prog = { ...this.progAtStart }; this.startNight(this.night); },
       // moving on banks what tonight earned; having another go at the same night doesn't
-      next: () => { this._bankReward(); this.startNight(this.night + 1); },
+      next: () => { this._moveOn(); this.startNight(this.night); },
       retry: () => { this.score = this.scoreAtStart; this.prog = { ...this.progAtStart }; this.startNight(this.night); },
       share: () => this.share(),
       mute: () => this.toggleMute(),
@@ -303,6 +321,7 @@ class Game {
       sound: (kind) => this.audio.ui(kind),
       lang: (next) => setLang(next),
       fresh: () => this._newJourney(),
+      home: () => location.assign(homeUrl()),
       buzz: () => this.ui.setBuzz(canBuzz, toggleBuzz()),
       menu: () => {
         const calendar = !!this.challenge && season().on && this.state === 'results';
@@ -341,17 +360,15 @@ class Game {
     window.addEventListener('resize', () => this.resize());
     this.resize();
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.state === 'play' && !this.paused) this.togglePause(true);
+      if (!document.hidden) this._sync();
+      else if (this.state === 'play' && !this.paused) this.togglePause(true);
     });
+    window.addEventListener('storage', () => this._sync());
     window.addEventListener('pagehide', () => this._remember());
     this._watchContext();
 
     // first frame, then lift the curtain
-    this._desired(this.cam.want);
-    this.cam.pos.copy(this.cam.want.pos);
-    this.cam.target.copy(this.cam.want.target);
-    this.cam.up.copy(this.cam.want.up);
-    this.cam.lift = this.cam.want.lift;
+    this._snapCam();
     this.last = performance.now();
     this.manual = q.has('manual'); // tests drive frames themselves
     if (!this.manual) renderer.setAnimationLoop((now) => this.tick(now));
@@ -525,8 +542,49 @@ class Game {
     return { len: from.len + won.len, speed: +(from.speed + won.speed).toFixed(3), wreath: won.wreath };
   }
 
-  _bankReward() {
-    this.prog = this._nextProgress();
+  _settle() {
+    const spirit = this.world.spirit;
+    this.stars = this.won ? 3 : spirit >= 0.75 ? 2 : spirit >= 0.4 ? 1 : 0;
+    this.need = this._treeNeed();
+    this.reward = this._reward(this.stars);
+    if (this.challenge) return;
+    this.ahead = bestOf(this.ahead, { seed: this.seed, night: this.night + 1, score: Math.round(this.score), prog: this._nextProgress() });
+    if (this.keeps && this.online.ranked) this.known = saveRun(this.ahead, this.keeps, this.known);
+  }
+
+  _sync() {
+    if (this.state !== 'title' || !this.keeps) return;
+    const now = this.keeps === 'visit' ? loadVisit(this.seed) : loadRun();
+    if (!now || now.sum === this.known) return;
+    Object.assign(this, { known: now.sum, seed: now.seed, night: now.night, score: now.score, scoreAtStart: now.score, prog: { ...now.prog } });
+    this._showPlanet();
+    this._startLabel();
+    this.online?.changed();
+  }
+
+  _showPlanet() {
+    this._retire(this.world);
+    const W = this.world = new World(this.scene, this.seed, this.night);
+    this._wireWorld();
+    this.ghost.setWorld(W);
+    this.ghost.place(W.start, W.startUp);
+    this.garland.setWorld(W);
+    this.humbugs.reset(W);
+    this.presents.reset(W);
+    this._applyLook();
+    this.worldFresh = true;
+    this.titleView.stale = true;
+    this._snapCam();
+    this.ui.setSeed(this._seedLabel());
+  }
+
+  _snapCam() {
+    const { want } = this.cam;
+    this._desired(want);
+    this.cam.pos.copy(want.pos);
+    this.cam.target.copy(want.target);
+    this.cam.up.copy(want.up);
+    this.cam.lift = want.lift;
   }
 
   _progText(pr = this.prog) {
@@ -606,18 +664,22 @@ class Game {
   }
 
   _moveOn() {
-    this._bankReward();
-    this.night += 1;
-    this.scoreAtStart = this.score;
+    if (!this.ahead) return;
+    const { night, score, prog } = this.ahead;
+    Object.assign(this, { night, score, scoreAtStart: score, prog: { ...prog }, ahead: null });
   }
 
   _newJourney() {
     if (this.state !== 'title' || this.pending) return;
-    clearRun();
-    this.keeps = true;
-    Object.assign(this, { seen: {}, seed: randomSeed(), night: 1, score: 0, scoreAtStart: 0, prog: this._assumedProgress(1), worldFresh: false });
-    this._remember();
-    this.ui.setSeed(this._seedLabel());
+    const again = this.keeps === 'visit';
+    const old = again ? loadVisit(this.seed) : loadRun();
+    Object.assign(this, { known: old ? old.sum : 0, night: 1, score: 0, scoreAtStart: 0, prog: this._assumedProgress(1) });
+    if (!again) {
+      Object.assign(this, { seen: {}, seed: randomSeed() });
+      this._remember();
+      if (this.keeps) tidyAddress();
+    }
+    this._showPlanet();
     this._startLabel();
     this.online?.changed();
   }
@@ -628,7 +690,7 @@ class Game {
       const { seed, night, score, prog } = this.run || { seed: this.seed, night: 1, score: 0, prog: this._assumedProgress(1) };
       Object.assign(this, { seed, night, score, prog, challenge: null, run: null });
       this.worldFresh = false;
-    } else if (this.state === 'results') this._moveOn();
+    } else if (this.ahead) this._moveOn();
     else {
       this.score = this.scoreAtStart;
       this.prog = { ...this.progAtStart };
@@ -668,6 +730,7 @@ class Game {
     this.ui.showTitle(true);
     this.ui.setSeed(this._seedLabel());
     this._startLabel();
+    this._sync();
     this.challenges.render();
     this.setCam('title', 1.6);
     this.audio.setMode('title');
@@ -680,8 +743,15 @@ class Game {
       ? ch.door ? t('title.playDoor', { n: ch.door }) : t('title.playDaily', { date: dateLabel(ch.key) })
       : this.night > 1 ? t('title.continue', { n: this.night }) : t('title.start');
     const note = ch && ch.vs ? t('mode.beat', { score: num(ch.vs) }) : this.lockedKey ? t('mode.locked', { date: dateLabel(this.lockedKey) }) : '';
-    this.ui.setStartLabel(label, note, !ch && !note && this.night > 1 ? this.night : 0);
+    this.ui.setStartLabel(label, note, ch || note ? [] : this._titleLinks());
     this.titleView.stale = true;
+  }
+
+  _titleLinks() {
+    const links = [], own = this.keeps === 'run' ? null : loadRun();
+    if (own) links.push({ id: 'btn-home', text: t('title.back', { n: own.night }), go: 'home' });
+    if (this.night > 1 && (this.keeps || !own)) links.push({ id: 'btn-new', text: t(this.keeps === 'visit' ? 'title.again' : 'title.new'), sure: t('title.newSure', { n: this.night }), go: 'fresh' });
+    return links;
   }
 
   planetName() {
@@ -752,6 +822,7 @@ class Game {
     this.won = false;
     this.apTarget = null;
     this.stats = freshStats();
+    if (this.challenge || (this.ahead && this.ahead.night !== n + 1)) this.ahead = null;
     this.goals.reset(W, !W.params.classic && (n > 1 || !!this.challenge));
     this.ui.setGoals(this.goals.list);
     this.scoreAtStart = this.score;
@@ -855,6 +926,7 @@ class Game {
     const spirit = W.spirit;
     if (win && !classic) this.bonus = Math.min(R.winMax, R.win + R.winNight * this.night) + Math.ceil(this.timeLeft) * R.spare + (this.crowned ? 0 : R.byHand);
     this.score += Math.round(spirit * 100) * 20 + (win && classic ? Math.ceil(this.timeLeft) * 25 : this.bonus);
+    this._settle();
     this.cam.orbit = Math.atan2(this.ghost.p.z, this.ghost.p.x);
     this.setCam('finale', 3.4);
     this.audio.setMode('finale');
@@ -903,20 +975,19 @@ class Game {
   }
 
   showResults() {
-    const W = this.world, win = this.won, spirit = W.spirit;
-    const stars = win ? 3 : spirit >= 0.75 ? 2 : spirit >= 0.4 ? 1 : 0;
+    const W = this.world, win = this.won, spirit = W.spirit, stars = this.stars, best = this.ahead;
     const pct = Math.round(spirit * 100);
     const far = stars === 2 && !W.params.classic && W.lightables.length - W.litCount > NEARLY;
-    const copy = [t('res.title' + stars), t(far ? 'res.sub2far' : 'res.sub' + stars, { pct, planet: this.planetName(), ready: Math.round(CFG.rules.ready * 100) })];
-    this.reward = this._reward(stars);
-    const rw = this.reward, bits = [];
+    const copy = [t('res.title' + stars), t(far ? 'res.sub2far' : 'res.sub' + stars, { pct, planet: this.planetName(), ready: Math.round(this.need * 100) })];
+    const from = this.progAtStart, bits = [];
+    const rw = best ? { len: best.prog.len - from.len, speed: best.prog.speed - from.speed, wreath: best.prog.wreath } : this.reward;
     if (rw.len > 0) bits.push(t('res.keepLen', { m: rw.len }));
     if (rw.speed > 0) bits.push(t('res.keepSpeed', { pct: Math.round(rw.speed * 100) }));
     if (rw.wreath) bits.push(t('res.keepWreath'));
     const last = bits.length > 2 ? bits.pop() : '';
     const got = last ? bits.join(', ') + t('res.and') + last : bits.join(t('res.and'));
-    const keep = got ? t('res.keep', { n: this.night + 1, bits: got }) : stars ? '' : t('res.earnStar');
-    if (!this.challenge && this.keeps && this.online.ranked) saveRun({ seed: this.seed, night: this.night + 1, score: this.score, prog: this._nextProgress() });
+    let keep = got ? t('res.keep', { n: this.night + 1, bits: got }) : stars ? '' : t('res.earnStar');
+    if (best && best.score > Math.round(this.score)) keep += (keep ? '<br>' : '') + t('res.keepBest', { n: this.night, score: num(best.score) });
     this._remember();
     const ch = this.challenge;
     const record = ch ? saveRecord(ch.key, { score: Math.round(this.score), stars }) : null;

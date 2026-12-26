@@ -166,7 +166,7 @@ O [WORKSPACE.md](docs/pt-BR/WORKSPACE.md) também mostra os comandos do console,
 - **"Não conseguiu iniciar (ele precisa de WebGL 2)":** atualize o navegador e ligue a aceleração por hardware nas configurações dele.
 - **Está lento:** feche outras abas com vídeo ou 3D. O jogo baixa a própria resolução sozinho, mas não consegue aliviar o que as outras abas usam.
 - **Não sai som:** o navegador só libera o som depois de um clique ou de uma tecla. Depois confira o botão do alto-falante ou aperte `M`.
-- **Minha jornada sumiu:** ela mora neste navegador. Janela anônima e limpar os dados do site apagam a jornada, e ela não vai junto para outro aparelho.
+- **Minha jornada sumiu:** se você abriu o link de um amigo, **Voltar à minha jornada**, na tela inicial, leva de volta à sua. A jornada mora neste navegador: janela anônima e limpar os dados do site apagam tudo, e ela não vai junto para outro aparelho.
 - **Minha pontuação não está no ranking:** escolha um nick antes, em **online**. Noites abertas com `?night`, `?autopilot` ou pelo console são treino e não contam.
 
 ## Contribuindo

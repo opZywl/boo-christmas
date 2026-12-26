@@ -16,6 +16,7 @@ const MAX_EDGE = { dark: 2, bug: 2, gift: 1 };
 const PAD = { bug: 46, star: 46, wreath: 46, cane: 46, group: 38, bulb: 35, gift: 28, hat: 50, king: 46, tree: 50, ring: 42, hole: 30 };
 const APART = 43;
 const SURE_MS = 5000;
+const SURE_WAIT_MS = 600;
 const HAT_APART = 55;
 const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
@@ -111,7 +112,7 @@ export class UI {
     click('btn-menu', h.menu);
     click('btn-quit', h.menu);
     click('btn-buzz', h.buzz);
-    this._fresh = h.fresh;
+    this._go = { fresh: h.fresh, home: h.home };
     for (const el of document.querySelectorAll('[data-lang]')) {
       el.addEventListener('click', (e) => { e.currentTarget.blur(); this.sound('click'); h.lang(el.dataset.lang); });
       el.addEventListener('pointerenter', () => this.sound('hover'));
@@ -391,24 +392,28 @@ export class UI {
     return gap.bottom > gap.top ? gap : null;
   }
 
-  setStartLabel(text, note = '', night = 0) {
+  setStartLabel(text, note = '', links = []) {
     $('start-label').textContent = text;
     clearTimeout(this._sure);
-    if (!night) { $('title-note').textContent = note; return; }
-    const link = document.createElement('button');
-    let sure = false;
-    link.type = 'button';
-    link.id = 'btn-new';
-    link.className = 'note-link';
-    link.textContent = t('title.new');
-    link.addEventListener('click', () => {
+    if (links.length) $('title-note').replaceChildren(...links.map((link) => this._noteLink(link)));
+    else $('title-note').textContent = note;
+  }
+
+  _noteLink({ id, text, sure, go }) {
+    const el = document.createElement('button');
+    let asked = 0;
+    Object.assign(el, { type: 'button', id, className: 'note-link', textContent: text });
+    el.addEventListener('click', (e) => {
+      const now = performance.now();
+      if (e.detail) el.blur();
+      if (asked && now - asked < SURE_WAIT_MS) { asked = now; return; }
       this.sound('click');
-      if (sure) { this._fresh(); return; }
-      sure = true;
-      link.textContent = t('title.newSure', { n: night });
-      this._sure = setTimeout(() => { sure = false; link.textContent = t('title.new'); }, SURE_MS);
+      if (!sure || asked) { this._go[go](); return; }
+      asked = now;
+      el.textContent = sure;
+      this._sure = setTimeout(() => { asked = 0; el.textContent = text; }, SURE_MS);
     });
-    $('title-note').replaceChildren(link);
+    return el;
   }
   showTitle(show) { this.title.classList.toggle('hidden', !show); }
   showHUD(show) { this.hud.classList.toggle('hidden', !show); }

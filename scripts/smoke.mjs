@@ -388,7 +388,7 @@ async function smoke(browser, target) {
       window.boo.light(0.9);
       const ready = g.treeReady;
       loop(W.pole, 6);
-      g.keeps = true;
+      g.keeps = 'run';
       g.online.ranked = true;
       for (let i = 0; i < 2400 && g.state !== 'results'; i++) g.update(1 / 60, 1 / 60);
       const saved = JSON.parse(localStorage.getItem('boomas.run') || 'null');
@@ -425,6 +425,11 @@ async function smoke(browser, target) {
     await page.waitForFunction(() => window.boo, null, { timeout: 60000 });
     await expectText('#btn-start', fill(EN['title.continue'], { n: 4 }), 'coming back to a saved journey');
     await expectText('#btn-new', EN['title.new'], 'coming back to a saved journey');
+
+    await page.goto(`${base}?lang=en&seed=a-friend`, { waitUntil: 'load', timeout: 60000 });
+    await page.waitForFunction(() => window.boo, null, { timeout: 60000 });
+    await expectText('#btn-start', EN['title.start'], "a friend's planet");
+    await expectText('#btn-home', fill(EN['title.back'], { n: 4 }), "a friend's planet");
 
     expect(!errors.length, `the page reported problems:\n    ${errors.join('\n    ')}`);
     console.log(`smoke ${name}: ok  (title ${titleColours} colours, night ${playColours} colours)  ${base}`);
