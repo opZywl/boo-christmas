@@ -383,7 +383,7 @@ class Game {
       const tierY = 3 + i * 2.2;
       _v.copy(G.pos).addScaledVector(G.n, tierY);
       this.fx.burst(_v, G.n, 40, CFG.bulbColors, { speed: 9, life: 1.0, size: 0.45, spread: 1.4, upBias: 0.2, jitter: 3 });
-      this.ui.popup(_v2.copy(G.top), t(i === 4 ? 'tree.ready' : 'tree.glows'), 'note', 1.6);
+      this.ui.popup(_v2.copy(G.top), t(i === 4 && (this.treeReady || this.world.params.classic) ? 'tree.ready' : 'tree.glows'), 'note', 1.6);
     };
   }
 
@@ -543,7 +543,7 @@ class Game {
   }
 
   _settle() {
-    const spirit = this.world.spirit;
+    const spirit = this.world.shown;
     this.stars = this.won ? 3 : spirit >= 0.75 ? 2 : spirit >= 0.4 ? 1 : 0;
     this.need = this._treeNeed();
     this.reward = this._reward(this.stars);
@@ -800,8 +800,10 @@ class Game {
     this.booCool = 0;
     this.streak = 0;
     this.streakT = 0;
-    const dice = new RNG(`${this.seed}:pickups:${n}`);
-    this.pickups.reset(n, W.params.weather.pickups, W.params.classic ? Math.random : () => dice.next());
+    this.pickups.reset(n, W.params.weather.pickups, W.params.classic ? null : (part) => {
+      const dice = new RNG(`${this.seed}:pickups:${n}:${part}`);
+      return () => dice.next();
+    });
     this.wreath.stop();
     this.wreathHeld = !!this.prog.wreath && !this.challenge;
     this.wreathGood = false;
@@ -1347,6 +1349,7 @@ class Game {
     buzz([20, 40, 60]);
     if (o.kind === 'clocktower') {
       this.elapsed = Math.max(0, this.elapsed - L.clock);
+      if (this.state === 'play') this.garland.enabled = true;
       this.warned = this.warned && this.duration - this.elapsed <= 30;
     } else if (o.kind === 'castle') this.humbugs.freeze(L.freeze);
     else if (o.kind === 'cake') { this.rush = L.rush; this.rushFull = L.rush; this.audio.rush(); }
@@ -1414,7 +1417,7 @@ class Game {
   _wrapBug(b, i, mult, streakMul, quiet = false, live = false) {
     if (b.kind === 'king' && !quiet) { this._hitKing(b, mult * streakMul, live); return; }
     if (!this.humbugs.wrap(b)) return;
-    this.stats.wrapped++;
+    if (!quiet || this.world.params.classic) this.stats.wrapped++;
     const pos = b.group.position.clone().addScaledVector(b.n, 0.6);
     const n = b.n.clone();
     if (!quiet) this.addScore(Math.round(250 * mult * streakMul), pos);
@@ -1449,7 +1452,7 @@ class Game {
   _checkTree() {
     const W = this.world, R = CFG.rules;
     if (this.state !== 'play' || this.ending || W.params.classic || W.litCount >= W.lightables.length) return;
-    const ready = W.spirit >= this._treeNeed() - (this.treeReady ? R.slack : 0);
+    const ready = W.shown >= this._treeNeed() - (this.treeReady ? R.slack : 0);
     if (ready === this.treeReady) return;
     this.treeReady = ready;
     W.great.call = ready;

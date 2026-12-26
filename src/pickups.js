@@ -87,14 +87,20 @@ export class Pickups {
     for (const k of KINDS) { this.meshes[k].visible = false; scene.add(this.meshes[k]); }
     this.nextT = CFG.pickup.first;
     this.rate = 1; // < 1 = they come more often (clear skies)
+    this.deal = null;
+    this.order = Math.random;
     this.dice = Math.random;
+    this.drawn = 0;
     this.hold = false;
     this.bag = [];
   }
 
-  reset(night = 1, rate = 1, dice = Math.random) {
+  reset(night = 1, rate = 1, deal = null) {
     this.item.state = 'none';
-    this.dice = dice;
+    this.deal = deal;
+    this.order = deal ? deal('order') : Math.random;
+    this.dice = Math.random;
+    this.drawn = 0;
     this.hold = false;
     this.rate = rate;
     this.nextT = CFG.pickup.first * rate;
@@ -105,7 +111,7 @@ export class Pickups {
 
   _shuffled() {
     const a = KINDS.slice();
-    for (let i = a.length - 1; i > 0; i--) { const j = (this.dice() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    for (let i = a.length - 1; i > 0; i--) { const j = (this.order() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
 
@@ -122,6 +128,7 @@ export class Pickups {
   spawn(kind) {
     const G = this.game, g = G.ghost, W = G.world, s = this.item;
     s.kind = kind;
+    if (this.deal) this.dice = this.deal(this.drawn++);
     const n = offsetOnSphere(g.p, g.u, g.right, this.dice() * TAU, (13 + this.dice() * 7) / CFG.R);
     s.n.copy(n);
     W.surface(n, 1.5, s.to);

@@ -148,6 +148,7 @@ export class Humbugs {
     this.list.length = 0;
     this.world = world;
     this.spawnT = CFG.humbug.firstSpawn;
+    this.gap = this._dice('gap');
     this.total = 0;
     this.drawn = 0;
     this.hold = false;
@@ -435,7 +436,7 @@ export class Humbugs {
       const cap = Math.min(most, 1 + Math.floor(W.spirit * P.humbugCap * 1.6));
       if (this.spawnT <= 0) {
         if (this.alive < cap) this.spawn();
-        this.spawnT = P.spawnEvery * (0.75 + Math.random() * 0.5);
+        this.spawnT = P.spawnEvery * (0.75 + this.gap() * 0.5);
       }
     }
 

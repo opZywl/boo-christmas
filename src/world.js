@@ -112,6 +112,10 @@ export class World {
     return this.lightables.length ? this.litCount / this.lightables.length : 0;
   }
 
+  get shown() {
+    return this.params.classic ? this.spirit : Math.round(this.spirit * 100) / 100;
+  }
+
   // ---------------------------------------------------------------- heights
 
   baseHeight(n) {

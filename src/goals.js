@@ -2,19 +2,20 @@ import { RNG } from './utils.js';
 
 const HALF = 0.5;
 const HAT_SPIRIT = 0.75;
+const calm = (world) => !world.params.boss;
 
 const GOALS = {
-  half: { level: 0, need: () => 1, have: (g) => (g.world.spirit >= HALF ? 1 : 0), lost: (g) => g.elapsed > g.duration / 2 },
+  half: { level: 0, need: () => 1, have: (g) => (g.world.shown >= HALF ? 1 : 0), lost: (g) => g.elapsed > g.duration / 2 },
   plug: { level: 0, need: () => 2, have: (g) => g.stats.plugged },
   gifts: { level: 0, need: (n) => (n > 3 ? 6 : 4), have: (g) => g.stats.presents },
   big: { level: 1, need: (n) => Math.min(12, 7 + Math.floor(n / 3)), have: (g) => g.stats.biggest },
-  wrap: { level: 1, need: (n) => Math.min(12, 5 + n), have: (g) => g.stats.wrapped },
+  wrap: { level: 1, need: (n) => Math.min(12, 5 + n), have: (g) => g.stats.wrapped, when: calm },
   streak: { level: 1, need: () => 4, have: (g) => g.stats.bestStreak },
-  mark: { level: 1, need: () => 1, have: (g) => (g.world.landmark?.used ? 1 : 0), when: (world) => !!world.landmark },
-  live: { level: 2, need: (n) => (n >= 5 ? 3 : 2), have: (g) => g.stats.live },
+  mark: { level: 1, need: () => 1, have: (g) => (g.world.landmark?.used || g.world.landmark?.lit ? 1 : 0), when: (world) => !!world.landmark },
+  live: { level: 2, need: (n) => (n >= 5 ? 3 : 2), have: (g) => g.stats.live, when: calm },
   circle: { level: 2, need: () => 1, have: (g) => g.stats.circles },
-  pack: { level: 2, need: () => 1, have: (g) => g.stats.packs },
-  hat: { level: 2, need: () => 1, have: (g, end) => (end && g.world.spirit >= HAT_SPIRIT ? 1 : 0), lost: (g) => g.stats.hats > 0 },
+  pack: { level: 2, need: () => 1, have: (g) => g.stats.packs, when: calm },
+  hat: { level: 2, need: () => 1, have: (g, end) => (end && g.world.shown >= HAT_SPIRIT ? 1 : 0), lost: (g) => g.stats.hats > 0 },
 };
 
 export class Goals {
